@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SakuraCraft — A Little Block, A Lot of Heart</title>
+<meta name="description" content="SakuraCraft: a cozy Boys' Love 3D voxel sandbox crafted for two.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<style>
+/* SakuraCraft — A little block, a lot of heart. */
+:root{
+  --navy:#141829; --card:#1e243b; --line:#334155; --ink:#f1f5f9; --muted:#94a3b8;
+  --pink:#ec4899; --pink-d:#db2777; --pink-l:#f472b6; --gold:#fbbf24; --err:#f87171; --ok:#34d399;
+  --px:'Press Start 2P','Silkscreen',monospace; --sk:'Silkscreen','Press Start 2P',monospace;
+  --body:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--navy);color:var(--ink);font:500 15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ---------- Scene ---------- */
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;
+  background:linear-gradient(#141829 0%,#2a1f4e 34%,#7a2a64 58%,#d9486e 74%,#f59e0b 92%)}
+.sun{position:absolute;left:41%;bottom:33%;width:clamp(90px,11vw,170px);aspect-ratio:1;background:#fde68a;
+  box-shadow:0 0 0 14px rgba(251,191,36,.28),0 0 0 34px rgba(251,191,36,.14),0 0 120px 60px rgba(251,146,60,.45)}
+.hill{position:absolute;left:0;right:0;bottom:0}
+.hill-back{height:44%;background:#2b2150;
+  clip-path:polygon(0 38%,8% 38%,8% 24%,18% 24%,18% 34%,30% 34%,30% 16%,42% 16%,42% 28%,56% 28%,56% 40%,68% 40%,68% 22%,80% 22%,80% 32%,92% 32%,92% 44%,100% 44%,100% 100%,0 100%)}
+.hill-front{height:30%;background:#171c36;
+  clip-path:polygon(0 30%,12% 30%,12% 18%,24% 18%,24% 34%,38% 34%,38% 22%,52% 22%,52% 36%,66% 36%,66% 20%,80% 20%,80% 32%,100% 32%,100% 100%,0 100%)}
+.tree{position:absolute;left:30%;bottom:21%;width:clamp(150px,17vw,250px);aspect-ratio:1.5}
+.canopy{position:absolute;inset:0 0 28% 0;
+  background:conic-gradient(#f9a8d4 25%,#f472b6 0 50%,#f9a8d4 0 75%,#ec4899 0) 0 0/22px 22px;
+  clip-path:polygon(10% 30%,22% 30%,22% 10%,40% 10%,40% 0,64% 0,64% 10%,80% 10%,80% 30%,92% 30%,92% 70%,80% 70%,80% 100%,22% 100%,22% 70%,10% 70%)}
+.trunk{position:absolute;left:42%;width:16%;bottom:0;height:34%;background:linear-gradient(90deg,#5a3422,#7a4a30 60%,#5a3422)}
+.lantern{position:absolute;top:70%;width:12px;height:16px;background:var(--gold);box-shadow:0 0 14px 6px rgba(251,191,36,.6)}
+.lantern::before{content:"";position:absolute;left:5px;bottom:100%;width:2px;height:18px;background:#7a4a30}
+.l1{left:20%}.l2{left:50%;top:76%}.l3{left:78%}
+.duo{position:absolute;left:49%;bottom:21%;display:flex;align-items:flex-end;gap:0}
+.boy{display:flex;flex-direction:column;align-items:center;width:34px}
+.head{position:relative;display:block;width:22px;height:22px;background:#f1c7a0;border-top:8px solid var(--h,#2b1b17)}
+.head::after{content:"";position:absolute;left:4px;top:8px;width:3px;height:3px;background:#2b1b17;box-shadow:10px 0 #2b1b17,4px 7px 0 -1px #b45366}
+.torso{display:block;width:28px;height:34px;background:var(--t,#ec4899)}
+.legs{display:block;width:24px;height:26px;background:linear-gradient(90deg,#334155 42%,#141829 42% 58%,#334155 58%)}
+.boy-b{--h:#d6a35c;--t:#38bdf8}
+.hands{width:14px;height:8px;background:#f1c7a0;margin-bottom:46px}
+.petal{position:absolute;top:-20px;width:8px;height:8px;background:var(--pink-l);animation:fall 12s linear infinite}
+.p1{left:8%;animation-delay:0s}.p2{left:19%;animation-delay:3s;animation-duration:15s}.p3{left:31%;animation-delay:6s}
+.p4{left:44%;animation-delay:1.5s;animation-duration:14s}.p5{left:57%;animation-delay:8s}.p6{left:68%;animation-delay:4s;animation-duration:16s}
+.p7{left:81%;animation-delay:9s}.p8{left:92%;animation-delay:2s;animation-duration:13s}
+@keyframes fall{to{transform:translate(90px,110vh) rotate(540deg)}}
+
+/* ---------- Top bar ---------- */
+.topbar{background:linear-gradient(rgba(20,24,41,.92),rgba(20,24,41,0));position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px clamp(16px,4vw,48px)}
+.brand{text-decoration:none;display:flex;flex-direction:column;gap:4px}
+.brand-name{font:400 clamp(16px,2vw,22px)/1 var(--px);color:var(--pink-l);text-shadow:3px 3px 0 #831843}
+.brand-sub{font:400 9px/1 var(--sk);letter-spacing:.08em;text-transform:uppercase;color:#cbd5e1}
+.nav{display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);font-weight:600}
+.nav a{text-decoration:none;color:#e2e8f0}
+.nav a:hover{color:var(--pink-l)}
+.online{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(20,24,41,.7);border:1px solid var(--line);color:var(--gold);font-size:13px;white-space:nowrap}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+/* ---------- Stage ---------- */
+.stage{min-height:calc(100vh - 44px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(24px,5vw,80px);padding:110px clamp(16px,5vw,72px) 24px}
+.state{position:absolute;opacity:0;pointer-events:none}
+.hero{max-width:560px;text-shadow:0 2px 12px rgba(20,24,41,.7)}
+.eyebrow{margin:0 0 14px;font:400 11px/1 var(--sk);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.headline{margin:0 0 20px;font:400 clamp(20px,2.9vw,38px)/1.35 var(--px);color:#fff;text-shadow:4px 4px 0 #831843}
+.h-reg{display:none}
+#t-reg:checked ~ .hero .h-login{display:none}
+#t-reg:checked ~ .hero .h-reg{display:inline}
+.lede{margin:0 0 28px;max-width:44ch;font-size:17px;color:#e2e8f0}
+.hero-foot{margin:0;font-size:13px;color:#cbd5e1}
+.hero-foot a{text-decoration:none;color:var(--pink-l)}
+.hero-foot a:hover{text-decoration:underline}
+.legal{padding:0 clamp(16px,4vw,48px) 18px;font-size:12px;color:#cbd5e1;text-align:right}
+
+/* ---------- Auth card ---------- */
+.card{justify-self:end;width:min(100%,460px);padding:26px;border-radius:16px;background:rgba(30,36,59,.94);border:1px solid var(--line);
+  box-shadow:0 24px 60px rgba(8,10,20,.55),0 0 0 4px rgba(244,114,182,.08);backdrop-filter:blur(10px)}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:22px;border-radius:999px;background:var(--navy);border:1px solid var(--line)}
+.sw{padding:9px 10px;text-align:center;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.sw:hover{color:var(--ink)}
+#t-std:checked ~ .card .sw-std{background:var(--pink);color:#fff}
+#t-vip:checked ~ .card .sw-vip{background:var(--gold);color:#3b2a00}
+#t-reg:checked ~ .card .switch{display:none}
+#t-std:focus-visible ~ .card .sw-std,#t-vip:focus-visible ~ .card .sw-vip{outline:2px solid #fff;outline-offset:2px}
+.panel{display:none}
+#t-vip:checked ~ .card .p-vip,#t-std:checked ~ .card .p-std,#t-reg:checked ~ .card .p-reg{display:block}
+.panel h2{margin:0 0 6px;font:700 26px/1.2 var(--body);letter-spacing:-.01em}
+.sub{margin:0 0 20px;color:var(--muted)}
+.reg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.reg-head .eyebrow{margin:0}
+.login-link,.foot-switch label{color:var(--pink-l);font-weight:700;cursor:pointer}
+.login-link:hover,.foot-switch label:hover{text-decoration:underline}
+
+.field{margin-bottom:14px;min-width:0}
+.field>label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#cbd5e1}
+input,select,textarea,.age{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#141829;color:var(--ink);font:500 15px var(--body)}
+input::placeholder,textarea::placeholder{color:#64748b}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pink-l);box-shadow:0 0 0 3px rgba(244,114,182,.25)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+input[type=date]{color-scheme:dark}
+input[type=color]{padding:3px;height:42px;cursor:pointer}
+.age{display:block;color:var(--gold);font-weight:700}
+.inline{position:relative}
+.inline input:not(.peek){padding-right:96px}
+.link-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--pink);font:700 13px var(--body);cursor:pointer}
+.link-btn:hover{color:var(--pink-l);background:rgba(236,72,153,.1)}
+.peek{position:absolute;opacity:0;width:1px;height:1px}
+.peek-label .off{display:none}
+.peek:checked + .peek-label .on{display:none}
+.peek:checked + .peek-label .off{display:inline}
+.peek:focus-visible + .peek-label{outline:2px solid var(--gold)}
+.masked{-webkit-text-security:disc}
+.inline:has(.peek:checked) .masked{-webkit-text-security:none}
+
+small{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
+.err{display:none;color:var(--err)}
+input.invalid,select.invalid{border-color:var(--err);box-shadow:0 0 0 3px rgba(248,113,113,.2)}
+.field.has-error .hint{display:none}
+.field.has-error .err{display:block}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.banner{margin:4px 0 16px;padding:10px 14px;border-radius:999px;background:#141829;border:1px solid var(--line);font-size:13px;color:#cbd5e1}
+.banner span{color:var(--gold);margin-right:4px}
+.terms{margin:4px 0 14px;font-size:12px;color:var(--muted)}
+.terms a{color:var(--pink-l)}
+.cta{display:block;width:100%;padding:13px 18px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:700 16px var(--body);cursor:pointer;box-shadow:0 4px 0 #9d174d;transition:background .15s,transform .1s,box-shadow .1s}
+.cta:hover{background:var(--pink-d)}
+.cta:active{transform:translateY(3px);box-shadow:0 1px 0 #9d174d}
+.cta.small{width:auto;padding:9px 18px;font-size:14px}
+.foot-switch{margin:16px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+
+/* Room code — nasa labas ng laro (login page) */
+.room-box{margin:0 0 18px;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(236,72,153,.14),rgba(251,191,36,.10));border:1px solid rgba(244,114,182,.45)}
+.room-box h3{margin:0 0 4px;font:400 11px/1.3 var(--px);color:var(--pink-l);letter-spacing:.04em}
+.room-box p{margin:0 0 10px;font-size:12px;color:#cbd5e1}
+.room-row{display:flex;gap:8px}
+.room-row input{flex:1;text-transform:uppercase;letter-spacing:.22em;font:400 18px var(--sk);text-align:center;padding:10px}
+.room-row button{flex:0 0 auto;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#262e4d;color:var(--gold);font:700 13px var(--body);cursor:pointer}
+.room-row button:hover{border-color:var(--pink-l);color:#fff}
+.room-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.room-chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#141829;color:var(--muted);font:700 12px var(--body);cursor:pointer}
+.room-chip.active{background:var(--gold);border-color:var(--gold);color:#3b2a00}
+.room-note{margin:9px 0 0;font-size:11px;color:var(--gold)}
+
+/* ---------- 3D Minecraft Game Shell ---------- */
+.game{position:fixed;inset:0;z-index:20;background:#141829;user-select:none}
+.game[hidden]{display:none}
+#game-canvas{display:block;width:100%;height:100%;outline:0;cursor:crosshair}
+.crosshair{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;
+  background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;
+  filter:drop-shadow(0 0 2px #000)}
+.hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.hud-top>*{pointer-events:auto}
+.hud-top button,.hud-name,.hud-room,.hud-stat{padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(20,24,41,.82);backdrop-filter:blur(6px);color:var(--ink);font:600 13px var(--body)}
+.hud-top button{cursor:pointer}
+.hud-top button:hover{border-color:var(--pink-l)}
+.hud-name{color:var(--pink-l);font-family:var(--body);font-weight:800;letter-spacing:.03em}
+.hud-room b,.hud-stat b{color:var(--gold);font-family:var(--sk)}
+.play-hint{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);max-width:92vw;padding:7px 14px;border-radius:10px;background:rgba(11,16,32,.78);border:1px solid rgba(148,163,184,.35);font-size:12px;color:#e2e8f0;text-align:center;pointer-events:none;white-space:nowrap}
+
+/* Hotbar + 3-Dots Box */
+.hotbar-wrap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;background:rgba(20,24,41,.88);border:2px solid #475569;border-radius:8px;max-width:98vw}
+.hotbar{display:flex;gap:4px;margin:0;padding:0;list-style:none}
+.slot{position:relative;display:grid;place-items:center;width:clamp(36px,5.2vw,52px);aspect-ratio:1;background:#1e243b;border:3px solid #334155;cursor:pointer;flex:0 0 auto}
+.slot.active{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}
+.slot b{position:absolute;top:1px;left:4px;font:400 9px var(--px);color:#cbd5e1;text-shadow:1px 1px 0 #000}
+.slot span{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:3px 8px;border-radius:6px;background:#0b1020;border:1px solid var(--line);font-size:11px;white-space:nowrap;opacity:0;pointer-events:none}
+.slot.active span{opacity:1}
+.dots-btn{display:grid;place-items:center;width:clamp(36px,5.2vw,52px);aspect-ratio:1;border-radius:6px;border:3px solid #475569;background:#262e4d;color:var(--gold);font:700 18px/1 var(--body);cursor:pointer;flex:0 0 auto}
+.dots-btn:hover{border-color:var(--pink-l);color:#fff}
+
+/* Block & Egg Swatches */
+.blk{width:62%;aspect-ratio:1;image-rendering:pixelated;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.25)}
+.grass{background:linear-gradient(#5fae3e 35%,#8b5a35 35%)}
+.dirt{background:#8b5a35}
+.cobble{background:conic-gradient(#8a8f98 25%,#6b7280 0 50%,#8a8f98 0 75%,#9ca3af 0) 0 0/50% 50%}
+.stone{background:#94a3b8}
+.planks{background:repeating-linear-gradient(#c8985a 0 25%,#a97a42 25% 28%)}
+.sakura{background:conic-gradient(#f9a8d4 25%,#f472b6 0 50%,#f9a8d4 0 75%,#ec4899 0) 0 0/50% 50%}
+.glass{background:rgba(186,230,253,.35);border:2px solid #e0f2fe}
+.lantern-b{background:radial-gradient(#fff7c2,var(--gold));box-shadow:0 0 10px 3px rgba(251,191,36,.7)}
+.heart{background:var(--pink);clip-path:polygon(50% 90%,8% 45%,8% 20%,25% 8%,50% 25%,75% 8%,92% 20%,92% 45%)}
+.sign{background:#c8985a;border:2px solid #7a4a30;clip-path:inset(0 0 25% 0)}
+.brick{background:repeating-linear-gradient(0deg,#b94a3e 0 42%,#e2e8f0 42% 50%),repeating-linear-gradient(90deg,#b94a3e 0 45%,#cbd5e1 45% 50%)}
+.sand{background:#f3d288}
+.snow{background:#f8fafc}
+.gold-b{background:linear-gradient(135deg,#fde047,#eab308)}
+.water{background:rgba(56,189,248,.68);border:2px solid #7dd3fc}
+.lava{background:linear-gradient(135deg,#ef4444,#f97316);box-shadow:0 0 8px rgba(249,115,22,.6)}
+.milk{background:linear-gradient(135deg,#ffffff,#e2e8f0);border:2px solid #cbd5e1}
+.clay{background:#a4a8b4}
+.clay-brick{background:repeating-linear-gradient(0deg,#a5463a 0 42%,#d8cfc4 42% 50%),repeating-linear-gradient(90deg,#a5463a 0 45%,#e2e8f0 45% 50%)}
+.stone-brk{background:repeating-linear-gradient(0deg,#8d939c 0 42%,#cbd5e1 42% 50%),repeating-linear-gradient(90deg,#8d939c 0 45%,#e2e8f0 45% 50%)}
+.mossy-brk{background:repeating-linear-gradient(0deg,#6d8a5a 0 42%,#a3b18a 42% 50%),repeating-linear-gradient(90deg,#6d8a5a 0 45%,#c9d6b4 45% 50%)}
+.cracked-brk{background:repeating-linear-gradient(0deg,#7f858e 0 42%,#cbd5e1 42% 50%),repeating-linear-gradient(125deg,#6b7280 0 12%,#8d939c 12% 24%)}
+.chisel-brk{background:linear-gradient(135deg,#9aa1aa,#6b7280);border:2px solid #cbd5e1}
+.mud-brk{background:repeating-linear-gradient(0deg,#6b5636 0 42%,#b7a583 42% 50%),repeating-linear-gradient(90deg,#6b5636 0 45%,#a08c66 45% 50%)}
+.palm{background:conic-gradient(#4ade80 25%,#16834a 0 50%,#4ade80 0 75%,#237a43 0) 0 0/50% 50%}
+.treasure{background:linear-gradient(90deg,#8b5a35 0 34%,#fbbf24 34% 45%,#8b5a35 45% 100%);border:2px solid #5b341d}
+.nether-brk{background:repeating-linear-gradient(0deg,#35202b 0 42%,#6b4551 42% 50%),repeating-linear-gradient(90deg,#35202b 0 45%,#52313d 45% 50%)}
+.red-nether{background:repeating-linear-gradient(0deg,#8f2b28 0 42%,#c2504c 42% 50%),repeating-linear-gradient(90deg,#8f2b28 0 45%,#a83632 45% 50%)}
+.end-brk{background:repeating-linear-gradient(0deg,#d9d4a8 0 42%,#f1eecb 42% 50%),repeating-linear-gradient(90deg,#d9d4a8 0 45%,#e8e3bd 45% 50%)}
+.deep-brk{background:repeating-linear-gradient(0deg,#4a4f58 0 42%,#7c848f 42% 50%),repeating-linear-gradient(90deg,#4a4f58 0 45%,#686f78 45% 50%)}
+.tuff-brk{background:repeating-linear-gradient(0deg,#6b7065 0 42%,#9aa093 42% 50%),repeating-linear-gradient(90deg,#6b7065 0 45%,#868c7e 45% 50%)}
+.resin-brk{background:repeating-linear-gradient(0deg,#c95d20 0 42%,#f0a04b 42% 50%),repeating-linear-gradient(90deg,#c95d20 0 45%,#e07f2c 45% 50%)}
+.stair{background:linear-gradient(135deg,#c8985a 0 50%,#8b5a35 50%)}
+.slab{background:linear-gradient(#c8985a 0 50%,#a97a42 50%)}
+.wallb{background:repeating-linear-gradient(0deg,#94a3b8 0 30%,#64748b 30% 60%)}
+
+.egg{width:54%;height:68%;border-radius:50% 50% 46% 46% / 60% 60% 40% 40%;box-shadow:inset -3px -3px 0 rgba(0,0,0,.28),inset 2px 2px 0 rgba(255,255,255,.35)}
+.egg-villager{background:#b87a56}
+.egg-zombie{background:#4d9e5c}
+.egg-pig{background:#f49ac2}
+.egg-cow{background:#4a3525}
+.egg-sheep{background:#f1f5f9}
+.egg-chicken{background:#ffffff}
+.egg-wolf{background:#94a3b8}
+.egg-cat{background:#f2b274}
+.egg-fox{background:#e07f2c}
+.egg-horse{background:#a1714b}
+.egg-donkey{background:#8d8d8d}
+.egg-llama{background:#d8c6a3}
+.egg-bee{background:#f7d154}
+.egg-bat{background:#4a3a2a}
+.egg-goat{background:#cfc7b4}
+.egg-panda{background:#f2f2f2}
+.egg-parrot{background:#4caf50}
+.egg-polar{background:#e8f1f5}
+.egg-rabbit{background:#c9a68b}
+.egg-turtle{background:#5b8c47}
+.egg-axolotl{background:#f7a8c4}
+.egg-frog{background:#8bbf3f}
+.egg-sniffer{background:#9a6b4f}
+.egg-allay{background:#7fd1e0}
+.egg-armadillo{background:#a08974}
+.egg-camel{background:#d9b26a}
+.egg-mooshroom{background:#e05555}
+.egg-ocelot{background:#e2b04a}
+.egg-mule{background:#6b5a4a}
+.egg-squid{background:#5a6b96}
+.egg-glow-squid{background:#4fd1c5}
+.egg-strider{background:#d94f4f}
+.egg-tadpole{background:#6b4a2a}
+.egg-trader{background:#7a6fbc}
+.egg-wanderer{background:#5a6fb0}
+.egg-tropical{background:#f2a13b}
+.egg-cod{background:#b58a5a}
+.egg-salmon{background:#e07f7f}
+.egg-puffer{background:#e0c257}
+.egg-dolphin{background:#8fa9c4}
+.egg-snow-golem{background:#eaf2f7}
+.egg-iron-golem{background:#c9c2b0}
+.egg-skeleton-horse{background:#d9d9d9}
+.egg-zombie-horse{background:#5b7a55}
+.egg-carabao{background:#554231}
+.egg-philippineeagle{background:#5b4631}
+.egg-tarsier{background:#b58a64}
+.egg-butanding{background:#667f9c}
+.egg-pawikan{background:#5b8c47}
+.egg-dragon{background:#1a1a2e;border:2px solid #7a3fbf}
+.egg-dragon-egg{background:#141428;border:2px solid #a855f7}
+.egg-turtle-egg{background:#f0e4c8;border:2px solid #d9c58f}
+.egg-sniffer-egg{background:#e0d3bd;border:2px solid #9a6b4f}
+.egg-chicken-item{background:#fffaf0;border:2px solid #e0d3bd}
+.egg-blaze{background:#e2a53c}
+.egg-bogged{background:#6f7a55}
+.egg-breeze{background:#8fd0e0}
+.egg-cave-spider{background:#3a4a5a}
+.egg-creaking{background:#4a3b2a}
+.egg-creeper{background:#4fae4f}
+.egg-drowned{background:#3f7a6a}
+.egg-elder-guardian{background:#9fb6a8}
+.egg-enderman{background:#141428;border:2px solid #a06fd6}
+.egg-endermite{background:#7a6f9a}
+.egg-evoker{background:#a8a29a}
+.egg-ghast{background:#e8e2d8}
+.egg-guardian{background:#8fb0a0}
+.egg-hoglin{background:#c98a6a}
+.egg-husk{background:#8f8a5a}
+.egg-magma{background:#5a2318}
+.egg-phantom{background:#4a5a6a}
+.egg-piglin{background:#c98a7a}
+.egg-piglin-brute{background:#a8665a}
+.egg-pillager{background:#8a8f96}
+.egg-ravager{background:#6b5a4a}
+.egg-shulker{background:#a86fc4}
+.egg-silverfish{background:#9aa1aa}
+.egg-skeleton{background:#dcdcdc}
+.egg-slime{background:#7fd17f}
+.egg-spider{background:#4a3328}
+.egg-stray{background:#c6d3dc}
+.egg-vex{background:#8fb7d0}
+.egg-vindicator{background:#7a7f86}
+.egg-warden{background:#1f3a45}
+.egg-witch{background:#6b5a8a}
+.egg-wither-skeleton{background:#22262b}
+.egg-zoglin{background:#c06a6a}
+.egg-zombie-villager{background:#6a8f6a}
+.egg-zombified-piglin{background:#c98a8a}
+.egg-npc{background:#b0a89a}
+.egg-agent{background:#9a8f7a}
+
+/* Creative & Spawn Eggs Drawer */
+.drawer{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);width:min(94vw,620px);max-height:56vh;overflow:auto;padding:16px;border-radius:16px;background:rgba(30,36,59,.96);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.65);backdrop-filter:blur(10px);z-index:25}
+.drawer[hidden]{display:none}
+.drawer-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.drawer-top h3{margin:0;font:400 12px/1.3 var(--px);color:var(--pink-l)}
+.drawer-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--navy);color:var(--muted);font:700 12px var(--body);cursor:pointer}
+.tab-btn.active{background:var(--pink);border-color:var(--pink);color:#fff}
+.picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.pick-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:#141829;color:var(--ink);font:600 11px var(--body);cursor:pointer;text-align:center}
+.pick-item:hover{border-color:var(--gold);transform:translateY(-2px)}
+
+.modal{width:min(92vw,460px);padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+.modal::backdrop{background:rgba(8,10,20,.7)}
+.modal h3{margin:0 0 14px;font:400 14px/1.4 var(--px);color:var(--pink-l)}
+.modal label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#cbd5e1}
+textarea{resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.ghost{padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px var(--body);cursor:pointer}
+.room-modal-copy{margin:0 0 14px;color:var(--muted);font-size:13px}
+.world-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.world-tools button{border:1px solid var(--line);border-radius:8px;background:#141829;color:var(--muted);padding:7px 10px;font:600 12px var(--body);cursor:pointer}
+.world-tools button:hover{border-color:var(--pink-l);color:#fff}
+.swatch-btn:focus-visible,.pick-item:focus-visible,.tab-btn:focus-visible,.ghost:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Dress Room — face & body builder */
+.dress-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.face-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.swatch-btn{padding:7px 4px;border-radius:8px;border:2px solid transparent;background:#141829;color:var(--muted);font:700 10px var(--body);cursor:pointer;text-align:center;line-height:1.25}
+.swatch-btn:hover{border-color:var(--gold);color:#fff}
+.swatch-btn.on{border-color:var(--pink-l);background:rgba(236,72,153,.16);color:#fff}
+.attire-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.av-preview{display:grid;place-items:center;padding:12px;border-radius:14px;background:linear-gradient(#3b1d4a,#5e285c);border:1px solid var(--line)}
+.av-preview canvas{image-rendering:pixelated}
+.dress-tip{margin:10px 0 0;font-size:11px;color:var(--muted)}
+
+/* ---------- Responsive & motion ---------- */
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr;padding-top:100px;gap:28px}
+  .card{justify-self:center}
+  .nav a{display:none}
+  .legal{text-align:center}
+  .duo,.tree{opacity:.5}
+  .play-hint{white-space:normal;font-size:11px;bottom:112px}
+}
+@media (max-width:480px){
+  .grid{grid-template-columns:1fr}
+  .card{padding:20px}
+  .brand-sub{display:none}
+  .headline{text-shadow:3px 3px 0 #831843}
+  .dress-wrap{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .petal{animation:none;opacity:.6}
+  html{scroll-behavior:auto}
+}
+
+[hidden]{display:none!important}
+/* ---------- Toast & status ---------- */
+#toast{position:fixed;left:50%;bottom:146px;z-index:50;max-width:min(92vw,460px);padding:10px 16px;border-radius:12px;background:#0b1020;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px;text-align:center;opacity:0;transform:translate(-50%,12px);pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.ok{border-color:var(--pink-l)}
+#toast.bad{border-color:var(--err);color:var(--err)}
+#toast b{color:var(--gold);font-family:var(--sk);letter-spacing:.1em}
+.cta:disabled{opacity:.6;cursor:wait}
+.link-btn:disabled{color:var(--muted);cursor:default;background:transparent}
+.status{margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.4}
+.status:empty{display:none}
+.status.bad{color:var(--err)}
+.status.ok{color:var(--gold)}
+.status b{font:400 13px var(--sk);letter-spacing:.14em;color:#fff}
+</style>
+</head>
+<body>
+
+<!-- Pixel-art sunset scene (pure CSS) -->
+<div class="scene" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="hill hill-back"></div>
+  <div class="hill hill-front"></div>
+  <div class="tree"><div class="canopy"></div><div class="trunk"></div>
+    <i class="lantern l1"></i><i class="lantern l2"></i><i class="lantern l3"></i>
+  </div>
+  <div class="duo">
+    <div class="boy boy-a"><i class="head"></i><b class="torso"></b><s class="legs"></s></div>
+    <span class="hands"></span>
+    <div class="boy boy-b"><i class="head"></i><b class="torso"></b><s class="legs"></s></div>
+  </div>
+  <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span>
+  <span class="petal p4"></span><span class="petal p5"></span><span class="petal p6"></span>
+  <span class="petal p7"></span><span class="petal p8"></span>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#" aria-label="SakuraCraft home">
+    <span class="brand-name">sakuracraft</span>
+    <span class="brand-sub">A little block, a lot of heart.</span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+    <a href="#our-world">Our world</a>
+    <a href="#community">Community</a>
+    <span class="online"><i></i>Cozy voxel world</span>
+  </nav>
+</header>
+
+<main class="stage" id="auth">
+  <input class="state" type="radio" name="view" id="t-vip" checked>
+  <input class="state" type="radio" name="view" id="t-std">
+  <input class="state" type="radio" name="view" id="t-reg">
+
+  <section class="hero" id="our-world">
+    <p class="eyebrow">A Boys' Love voxel world</p>
+    <h1 class="headline">
+      <span class="h-login">Build a world. Find your person.</span>
+      <span class="h-reg">Your next chapter starts with a block.</span>
+    </h1>
+    <p class="lede">A cozy place to explore, create, and fall a little closer. Your story belongs here.</p>
+    <p class="hero-foot" id="community">Built for connection. Open to every kind of love.<br>
+      <a href="#">Community guidelines</a> · <a href="#">Privacy</a> · <a href="#">Help</a></p>
+  </section>
+
+  <section class="card" aria-label="Account access">
+    <div class="switch" role="presentation">
+      <label for="t-std" class="sw sw-std">Standard login</label>
+      <label for="t-vip" class="sw sw-vip">VIP login ✦</label>
+    </div>
+
+    <!-- ROOM CODE — nasa labas ng laro, bago pumasok -->
+    <div class="room-box">
+      <h3>Room code</h3>
+      <p>I-type ang room code dito bago pumasok. Ang <b>LOVE</b> ang default room.</p>
+      <div class="room-row">
+        <input id="room-input" type="text" maxlength="8" value="LOVE" placeholder="LOVE" aria-label="Room code">
+        <button type="button" id="room-apply">Set</button>
+      </div>
+      <div class="room-chips" id="room-chips"></div>
+      <p class="room-note" id="room-note">Naka-set: LOVE — pare-pareho ang world sa mga tab na may parehong code.</p>
+    </div>
+
+    <!-- TAB 1 · VIP LOGIN -->
+    <form class="panel p-vip" id="vip-form" action="/api/verify-otp" method="post" novalidate>
+      <input type="hidden" name="mode" value="vip">
+      <h2>Welcome home, VIP.</h2>
+      <p class="sub">Your world is waiting. Come a little closer.</p>
+
+      <div class="field">
+        <label for="vip-email">VIP email</label>
+        <select id="vip-email" name="email" required>
+          <option value="mjdijala@gmail.com">mjdijala@gmail.com</option>
+          <option value="gimbertludovice@student.trimexcolleges.edu.ph">gimbertludovice@student.trimexcolleges.edu.ph</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="vip-nick">Nickname</label>
+        <input id="vip-nick" name="nickname" type="text" placeholder="e.g. moonboy27" autocomplete="nickname" required>
+        <small class="hint">Saved to your VIP profile once verified.</small>
+        <small class="err">Please enter a nickname.</small>
+      </div>
+
+      <div class="field">
+        <label for="vip-otp">Email OTP code</label>
+        <div class="inline">
+          <input id="vip-otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter your 6-digit code" autocomplete="one-time-code" required>
+          <button class="link-btn" type="button" id="vip-send">Send code</button>
+        </div>
+        <small class="hint">Sent to the email linked to your VIP nickname.</small>
+        <small class="err">Enter the 6-digit code from your email.</small>
+      </div>
+
+      <p class="banner"><span aria-hidden="true">✦</span> No password needed. Just your nickname + email OTP.</p>
+      <p class="status" role="alert"></p>
+      <button class="cta" type="submit">Enter your world →</button>
+      <p class="foot-switch">New to our world? <label for="t-reg">Create an account</label></p>
+    </form>
+
+    <!-- TAB 2 · STANDARD LOGIN -->
+    <form class="panel p-std" id="std-form" action="/api/verify-otp" method="post" novalidate>
+      <input type="hidden" name="mode" value="standard">
+      <h2>Welcome back.</h2>
+      <p class="sub">A new sunset. Another chapter together.</p>
+
+      <div class="field">
+        <label for="std-user">Username</label>
+        <input id="std-user" name="username" type="text" placeholder="Enter your username" autocomplete="username" required>
+        <small class="err">Enter your username or nickname.</small>
+      </div>
+
+      <div class="field">
+        <label for="std-pass">Password</label>
+        <div class="inline">
+          <input class="masked" id="std-pass" name="password" type="text" placeholder="Enter your password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+          <input class="peek" type="checkbox" id="std-peek" aria-label="Show password">
+          <label class="link-btn peek-label" for="std-peek"><span class="on">Show</span><span class="off">Hide</span></label>
+        </div>
+        <small class="err">Enter your password.</small>
+      </div>
+
+      <div class="field">
+        <label for="std-otp">Email OTP code</label>
+        <div class="inline">
+          <input id="std-otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter your 6-digit code" autocomplete="one-time-code" required>
+          <button class="link-btn" type="button" id="std-send">Send code</button>
+        </div>
+        <small class="hint">Use the code sent to your registered email.</small>
+        <small class="err">Enter the 6-digit code from your email.</small>
+      </div>
+
+      <p class="status" role="alert"></p>
+      <button class="cta" type="submit">Enter your world →</button>
+      <p class="foot-switch">New to our world? <label for="t-reg">Create an account</label></p>
+    </form>
+
+    <!-- SCREEN 3 · REGISTRATION -->
+    <form class="panel p-reg" id="reg-form" action="/api/register" method="post" novalidate>
+      <div class="reg-head">
+        <p class="eyebrow">Your next chapter</p>
+        <label class="login-link" for="t-vip">Log in →</label>
+      </div>
+      <h2>Create your story.</h2>
+      <p class="sub">A few details, then a whole world of possibilities.</p>
+
+      <div class="grid">
+        <div class="field">
+          <label for="r-name">Full Name</label>
+          <input id="r-name" name="fullname" type="text" placeholder="Haruki Aoki" autocomplete="name" required minlength="2">
+          <small class="err">Enter your full name (2+ chars).</small>
+        </div>
+        <div class="field">
+          <label for="r-nick">Nickname</label>
+          <input id="r-nick" name="nickname" type="text" placeholder="haru27" autocomplete="nickname" required>
+          <small class="hint">Must include at least one number.</small>
+          <small class="err">Add at least one number (0–9).</small>
+        </div>
+
+        <div class="field">
+          <label for="r-email">Email</label>
+          <input id="r-email" name="email" type="email" placeholder="haru.aoki@gmail.com" autocomplete="email" required>
+          <small class="hint">Gmail or school email only.</small>
+          <small class="err">Use @gmail.com, .edu or .edu.ph.</small>
+        </div>
+        <div class="field">
+          <label for="r-pass">Password</label>
+          <input id="r-pass" name="password" type="password" placeholder="••••••••••••" autocomplete="new-password" minlength="8" required>
+          <small class="hint">Use 8+ characters.</small>
+          <small class="err">Password needs 8+ characters.</small>
+        </div>
+
+        <div class="field">
+          <label for="r-bday">Birthday</label>
+          <input id="r-bday" name="birthday" type="date" min="1930-01-01" max="2006-12-31" required>
+          <small class="hint">Birth years 1930–2006 only. Age updates from your birthday.</small>
+          <small class="err">Birth year must be between 1930 and 2006.</small>
+        </div>
+        <div class="field">
+          <label for="r-age">Age</label>
+          <output id="r-age" class="age" for="r-bday">— years</output>
+          <small class="hint">Auto-calculated</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="r-gender">Gender</label>
+        <select id="r-gender" name="gender" required>
+          <option value="" disabled selected>Select one</option>
+          <option>Male</option>
+          <option>Women</option>
+          <option>Bisexual</option>
+          <option>Gay</option>
+          <option>Lesbian</option>
+          <option>Prefer not to say</option>
+        </select>
+        <small class="err">Choose an option.</small>
+      </div>
+
+      <p class="terms">By joining, you agree to our <a href="#">Terms</a> &amp; <a href="#">Community Guidelines</a>.</p>
+      <p class="status" role="alert"></p>
+      <button class="cta" type="submit">Create account →</button>
+    </form>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<footer class="legal">A fan-made world, not affiliated with Mojang or Microsoft.</footer>
+
+<!-- 3D MINECRAFT GAME SHELL -->
+<section id="game" class="game" hidden>
+  <canvas id="game-canvas" tabindex="0" aria-label="SakuraCraft 3D Minecraft world"></canvas>
+  <div class="play-hint" id="hint">Click world to lock mouse · WASD move · Space jump · F5 view · Left-click mine · Right-click place/spawn · 1–9 select blocks</div>
+  <div class="crosshair" aria-hidden="true"></div>
+
+  <div class="hud-top">
+    <span class="hud-name" id="hud-nickname">moonboy27</span>
+    <span class="hud-room">Room <b id="hud-room">LOVE</b></span>
+    <span class="hud-stat">📍 <b id="hud-location">Luzon</b></span>
+    <span class="hud-stat">Players <b id="hud-players">1</b></span>
+    <span class="hud-stat">♥ <b id="hud-hearts">0</b></span>
+    <span class="hud-stat">🏆 <b id="hud-treasures">0</b></span>
+    <button type="button" id="btn-clue">🧭 Treasure clue</button>
+    <button type="button" id="btn-heart">♥ Heart (H)</button>
+    <button type="button" id="btn-dress">Dress Room</button>
+    <button type="button" id="btn-room">Room</button>
+    <button type="button" id="btn-save">Save</button>
+    <button type="button" id="btn-music" aria-pressed="true">♫ Music</button>
+    <button type="button" id="btn-mute" aria-pressed="false">♪ Mute</button>
+    <button type="button" id="btn-logout">Log out</button>
+  </div>
+
+  <!-- 3-Dots Creative Blocks, Liquids & Spawn Eggs Drawer -->
+  <div id="more-drawer" class="drawer" hidden>
+    <div class="drawer-top">
+      <h3>Blocks, Liquids &amp; Spawn Eggs</h3>
+      <button type="button" class="ghost" id="btn-close-drawer">Close</button>
+    </div>
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="blocks">Blocks &amp; Liquids</button>
+      <button type="button" class="tab-btn" data-tab="bricks">Clay &amp; Bricks</button>
+      <button type="button" class="tab-btn" data-tab="eggs">Spawn Eggs</button>
+    </div>
+    <div id="picker-list" class="picker-grid"></div>
+  </div>
+
+  <!-- Hotbar + 3-Dots Box -->
+  <div class="hotbar-wrap">
+    <ol class="hotbar" aria-label="Hotbar"></ol>
+    <button type="button" class="dots-btn" id="btn-dots" title="More blocks, liquids & spawn eggs" aria-label="More items">•••</button>
+  </div>
+
+  <dialog id="sign-modal" class="modal">
+    <form id="sign-form" method="dialog">
+      <h3>Write a love sign</h3>
+      <label for="sign-text">Your message</label>
+      <textarea id="sign-text" maxlength="60" rows="3" placeholder="You are my favorite sunset."></textarea>
+      <div class="modal-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" class="cta small">Place sign</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DRESS ROOM — face, body, hair at attire -->
+  <dialog id="dress-modal" class="modal">
+    <form id="dress-form" method="dialog">
+      <h3>Dress Room — Face, Body &amp; Attire</h3>
+      <div class="dress-wrap">
+        <div>
+          <label>Mukha (face)</label>
+          <div class="face-grid" id="face-grid"></div>
+
+          <label style="margin-top:12px">Katawan (body build)</label>
+          <div class="face-grid" id="body-grid"></div>
+
+          <label style="margin-top:12px">Buhok (hair style)</label>
+          <div class="face-grid" id="hair-grid"></div>
+
+          <label style="margin-top:12px">Attire / Outfit (male &amp; unisex)</label>
+          <div class="attire-grid" id="attire-grid"></div>
+        </div>
+        <div>
+          <div class="av-preview"><canvas id="av-preview" width="132" height="176"></canvas></div>
+          <div class="field" style="margin-top:10px"><label for="av-skin">Skin tone</label><input id="av-skin" type="color" value="#f1c7a0"></div>
+          <div class="field"><label for="av-hair-c">Hair color</label><input id="av-hair-c" type="color" value="#2b1b17"></div>
+          <div class="field"><label for="av-top">Outfit top</label><input id="av-top" type="color" value="#ec4899"></div>
+          <div class="field"><label for="av-bot">Outfit bottom</label><input id="av-bot" type="color" value="#334155"></div>
+          <p class="dress-tip">Piliin ang face/body/hair/attire, ayusin ang kulay, tapos <b>Wear it</b>.</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" class="cta small">Wear it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="room-modal" class="modal">
+    <form id="room-form" method="dialog">
+      <h3>Choose your room</h3>
+      <p class="room-modal-copy">Players using the same room code can share this world in other tabs on this device.</p>
+      <label for="game-room-input">Room code</label>
+      <input id="game-room-input" type="text" maxlength="8" autocomplete="off" placeholder="LOVE" required>
+      <div class="modal-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" class="cta small">Join room</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+
+<script>
+(() => {
+  const EMAILJS = { publicKey: '', serviceId: '', templateId: '' };
+  const VIPS = ['mjdijala@gmail.com', 'gimbertludovice@student.trimexcolleges.edu.ph'];
+  const ALLOWED_EMAIL_RE = /^[^@\s]+@([^@\s]+\.edu(\.ph)?|gmail\.com)$/i;
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const store = {
+    get(k, d) {
+      try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }
+      catch { return d; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+    },
+    del(k) {
+      try { localStorage.removeItem(k); } catch {}
+    }
+  };
+
+  let toastTimer;
+  function toast(html, type = 'ok', ms = 4500) {
+    const t = $('#toast');
+    t.innerHTML = html;
+    t.className = 'show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, ms);
+
+    const panel = $$('.panel').find(x => x.offsetParent);
+    const st = panel && panel.querySelector('.status');
+    if (st) {
+      st.className = 'status ' + type;
+      st.innerHTML = html;
+    }
+  }
+
+  function clearStatus(form) {
+    const st = form && form.querySelector('.status');
+    if (st) { st.className = 'status'; st.textContent = ''; }
+  }
+
+  function setFieldError(input, bad) {
+    const field = input.closest('.field');
+    input.classList.toggle('invalid', bad);
+    if (field) field.classList.toggle('has-error', bad);
+  }
+
+  async function postJson(url, body) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('json')) return null;
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    } catch {
+      return null;
+    }
+  }
+
+  async function sha256(str) {
+    if (window.crypto?.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function newCode() {
+    if (window.crypto?.getRandomValues) {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function fillOtp(code) {
+    const panel = $$('.panel').find(x => x.offsetParent);
+    const inp = panel && panel.querySelector('[name="otp"]');
+    if (inp) {
+      inp.value = code;
+      setFieldError(inp, false);
+    }
+  }
+
+  async function sendEmailOtp(email, nickname, purpose) {
+    const code = newCode();
+    const backend = await postJson('/api/send-otp', { email, nickname, purpose });
+    if (backend?.ok) {
+      return { code: backend.data?.demoCode || code, delivered: backend.data?.delivered ?? true };
+    }
+    if (EMAILJS.publicKey && EMAILJS.serviceId && EMAILJS.templateId) {
+      const ej = await postJson('https://api.emailjs.com/api/v1.0/email/send', {
+        service_id: EMAILJS.serviceId,
+        template_id: EMAILJS.templateId,
+        user_id: EMAILJS.publicKey,
+        template_params: { to_email: email, nickname: nickname || 'Player', otp_code: code }
+      });
+      if (ej?.ok) return { code, delivered: true };
+    }
+    store.set('sc_pending_otp', { email, code, exp: Date.now() + 10 * 60 * 1000 });
+    return { code, delivered: false };
+  }
+
+  async function verifyEmailOtp(email, otp) {
+    const backend = await postJson('/api/verify-otp', { email, otp });
+    if (backend) return backend.ok;
+    const pending = store.get('sc_pending_otp', null);
+    if (!pending || Date.now() > pending.exp) return false;
+    return pending.email.toLowerCase() === email.toLowerCase() && pending.code === otp.trim();
+  }
+
+  /* ---------- Birthday & Age ---------- */
+  const bdayInput = $('#r-bday');
+  const ageOutput = $('#r-age');
+
+  function calcAge(dateStr) {
+    if (!dateStr) return null;
+    const parts = dateStr.split('-').map(Number);
+    if (parts.length !== 3 || !parts[0]) return null;
+    const [y, m, d] = parts;
+    if (y < 1930 || y > 2006) return { invalidYear: true };
+    const today = new Date();
+    let age = today.getFullYear() - y;
+    const monthDiff = (today.getMonth() + 1) - m;
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) age--;
+    return { age: Math.max(0, age) };
+  }
+
+  function updateAgeDisplay() {
+    const res = calcAge(bdayInput.value);
+    if (!res) { ageOutput.textContent = '— years'; setFieldError(bdayInput, false); return; }
+    if (res.invalidYear) { ageOutput.textContent = 'Blocked'; setFieldError(bdayInput, true); return; }
+    ageOutput.textContent = `${res.age} years`;
+    setFieldError(bdayInput, false);
+  }
+
+  bdayInput.addEventListener('change', updateAgeDisplay);
+  bdayInput.addEventListener('input', updateAgeDisplay);
+
+  /* ---------- ROOM CODE (labas ng laro) ---------- */
+  const ROOM_PRESETS = ['LOVE', 'SAKURA', 'MOON', 'FOREVER'];
+  let roomCode = (store.get('sc_room', 'LOVE') || 'LOVE').toUpperCase();
+
+  function paintRoomUI() {
+    const input = $('#room-input');
+    if (input) input.value = roomCode;
+    const chips = $('#room-chips');
+    if (chips) {
+      chips.innerHTML = '';
+      ROOM_PRESETS.forEach(r => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'room-chip' + (r === roomCode ? ' active' : '');
+        b.textContent = r;
+        b.addEventListener('click', () => applyRoom(r));
+        chips.appendChild(b);
+      });
+    }
+    const note = $('#room-note');
+    if (note) {
+      note.innerHTML = `Naka-set: <b>${esc(roomCode)}</b> — pare-pareho ang world sa mga tab na may parehong code.`;
+    }
+    const hud = $('#hud-room');
+    if (hud) hud.textContent = roomCode;
+    const gameInput = $('#game-room-input');
+    if (gameInput) gameInput.value = roomCode;
+  }
+
+  function applyRoom(raw) {
+    const val = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!val) { toast('Room code can\'t be empty.', 'bad'); return; }
+    if (val === roomCode) {
+      toast(`Nasa room <b>${esc(roomCode)}</b> ka na.`, 'ok', 1800);
+      return;
+    }
+    const previousRoom = roomCode;
+    if (renderer && !gameSection.hidden) {
+      saveWorld(false);
+      sendRoomMsg({ kind: 'leave', room: previousRoom });
+    }
+    roomCode = val;
+    store.set('sc_room', roomCode);
+    paintRoomUI();
+    if (renderer && !gameSection.hidden) {
+      peers.forEach(p => peersGroup.remove(p.group));
+      peers.clear();
+      loadRoomWorld();
+      announcePlayer(true);
+      updateHudStats();
+    }
+    sfx('ui');
+    toast(`Room changed to <b>${esc(roomCode)}</b>. This room saves separately.`, 'ok', 2600);
+  }
+
+  $('#room-apply').addEventListener('click', () => applyRoom($('#room-input').value));
+  $('#room-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyRoom(e.currentTarget.value); } });
+  paintRoomUI();
+
+  const savedVip = store.get('sc_vip_profile', null);
+  if (savedVip?.email) $('#vip-email').value = savedVip.email;
+  if (savedVip?.nickname) $('#vip-nick').value = savedVip.nickname;
+
+  $('#vip-send').addEventListener('click', async () => {
+    const email = $('#vip-email').value.trim().toLowerCase();
+    const nick = $('#vip-nick').value.trim();
+    if (!VIPS.includes(email)) { toast('Selected email is not on the VIP list.', 'bad'); return; }
+    if (!nick) { setFieldError($('#vip-nick'), true); toast('Enter a VIP nickname first.', 'bad'); return; }
+    setFieldError($('#vip-nick'), false);
+    const btn = $('#vip-send');
+    btn.disabled = true;
+    try {
+      const { code, delivered } = await sendEmailOtp(email, nick, 'vip');
+      fillOtp(code);
+      toast(delivered
+        ? `VIP OTP sent to <b>${esc(email)}</b>.`
+        : `Demo OTP for <b>${esc(nick)}</b>: <b>${esc(code)}</b> (auto-filled)`, 'ok');
+    } finally { btn.disabled = false; }
+  });
+
+  $('#std-send').addEventListener('click', async () => {
+    const user = $('#std-user').value.trim();
+    const users = store.get('sc_users', {});
+    const match = Object.values(users).find(
+      u => u.nickname.toLowerCase() === user.toLowerCase() || u.email.toLowerCase() === user.toLowerCase()
+    );
+    const email = match?.email || (user.includes('@') ? user : '');
+    if (!email) { toast('Enter your registered username or email first.', 'bad'); return; }
+    const btn = $('#std-send');
+    btn.disabled = true;
+    try {
+      const { code, delivered } = await sendEmailOtp(email, match?.nickname || user, 'standard');
+      fillOtp(code);
+      toast(delivered
+        ? `6-digit OTP sent to <b>${esc(email)}</b>.`
+        : `Demo OTP code: <b>${esc(code)}</b> (auto-filled)`, 'ok');
+    } finally { btn.disabled = false; }
+  });
+
+  $('#vip-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    clearStatus(form);
+    const email = $('#vip-email').value.trim().toLowerCase();
+    const nick = $('#vip-nick').value.trim();
+    const otp = $('#vip-otp').value.trim();
+    setFieldError($('#vip-nick'), !nick);
+    setFieldError($('#vip-otp'), !/^[0-9]{6}$/.test(otp));
+    if (!nick || !/^[0-9]{6}$/.test(otp)) { toast('Enter your VIP nickname and 6-digit OTP code.', 'bad'); return; }
+    if (!VIPS.includes(email)) { toast('VIP login is restricted to whitelisted emails.', 'bad'); return; }
+    const ok = await verifyEmailOtp(email, otp);
+    if (!ok) { toast('Invalid or expired OTP code. Click "Send code" for a fresh code.', 'bad'); return; }
+    store.set('sc_vip_profile', { email, nickname: nick, updatedAt: Date.now() });
+    launchGame({ nickname: nick, role: 'VIP', email });
+  });
+
+  $('#std-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    clearStatus(form);
+    const user = $('#std-user').value.trim();
+    const pass = $('#std-pass').value;
+    const otp = $('#std-otp').value.trim();
+    setFieldError($('#std-user'), !user);
+    setFieldError($('#std-pass'), !pass);
+    setFieldError($('#std-otp'), !/^[0-9]{6}$/.test(otp));
+    if (!user || !pass || !/^[0-9]{6}$/.test(otp)) { toast('Please complete username, password, and 6-digit OTP.', 'bad'); return; }
+    const users = store.get('sc_users', {});
+    const account = Object.values(users).find(
+      u => u.nickname.toLowerCase() === user.toLowerCase() || u.email.toLowerCase() === user.toLowerCase()
+    );
+    if (!account) { toast('Account not found. Switch to "Create an account" to register.', 'bad'); return; }
+    const pwHash = await sha256(`${account.salt}:${pass}`);
+    if (pwHash !== account.pwHash) { toast('Incorrect password.', 'bad'); return; }
+    const ok = await verifyEmailOtp(account.email, otp);
+    if (!ok) { toast('Invalid or expired OTP code.', 'bad'); return; }
+    launchGame({ nickname: account.nickname, role: account.gender || 'Player', email: account.email });
+  });
+
+  $('#reg-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    clearStatus(form);
+    const nameInp = $('#r-name');
+    const nickInp = $('#r-nick');
+    const emailInp = $('#r-email');
+    const passInp = $('#r-pass');
+    const genderSel = $('#r-gender');
+    const fullname = nameInp.value.trim();
+    const nickname = nickInp.value.trim();
+    const email = emailInp.value.trim().toLowerCase();
+    const password = passInp.value;
+    const birthday = bdayInput.value;
+    const gender = genderSel.value;
+    const ageCheck = calcAge(birthday);
+
+    const badName = fullname.length < 2;
+    const badNick = !/[0-9]/.test(nickname);
+    const badEmail = !ALLOWED_EMAIL_RE.test(email);
+    const badPass = password.length < 8;
+    const badBday = !ageCheck || ageCheck.invalidYear;
+    const badGender = !gender;
+
+    setFieldError(nameInp, badName);
+    setFieldError(nickInp, badNick);
+    setFieldError(emailInp, badEmail);
+    setFieldError(passInp, badPass);
+    setFieldError(bdayInput, badBday);
+    setFieldError(genderSel, badGender);
+
+    if (badName || badNick || badEmail || badPass || badBday || badGender) {
+      toast('Please fix the highlighted fields before continuing.', 'bad');
+      return;
+    }
+
+    const salt = Math.random().toString(36).slice(2, 10);
+    const pwHash = await sha256(`${salt}:${password}`);
+    const users = store.get('sc_users', {});
+    users[email] = { fullname, nickname, email, birthday, age: ageCheck.age, gender, salt, pwHash };
+    store.set('sc_users', users);
+
+    await postJson('/api/register', { fullname, nickname, email, birthday, age: ageCheck.age, gender });
+    const { code, delivered } = await sendEmailOtp(email, nickname, 'register');
+
+    $('#t-std').checked = true;
+    $('#std-user').value = nickname;
+    fillOtp(code);
+    toast(delivered
+      ? `Account created! OTP sent to <b>${esc(email)}</b>.`
+      : `Account created! Demo OTP: <b>${esc(code)}</b> (auto-filled)`, 'ok');
+  });
+
+  /* ================= SOUND ENGINE (Music + bawat galaw) ================= */
+  const Audio = {
+    ctx: null, masterGain: null, musicGain: null, musicTimer: null, step: 0,
+    musicOn: true, muted: false,
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.55;
+      this.masterGain.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.13;
+      this.musicGain.connect(this.masterGain);
+    },
+    resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+    tone({ freq = 440, dur = 0.12, type = 'square', vol = 0.2, slide = null, dest = null }) {
+      if (!this.ctx || this.muted) return;
+      const g = this.ctx.createGain();
+      const o = this.ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), this.ctx.currentTime + dur);
+      g.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(vol, this.ctx.currentTime + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+      o.connect(g).connect(dest || this.masterGain);
+      o.start();
+      o.stop(this.ctx.currentTime + dur + 0.03);
+    },
+    noise({ dur = 0.1, vol = 0.18, hp = 800 }) {
+      if (!this.ctx || this.muted) return;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.value = hp;
+      const g = this.ctx.createGain();
+      g.gain.value = vol;
+      src.connect(f).connect(g).connect(this.masterGain);
+      src.start();
+    },
+    /* Cozy sunset loop — gentle pentatonic arpeggio */
+    startMusic() {
+      this.init();
+      if (!this.ctx || this.musicTimer) return;
+      const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+      const bass = [98.0, 110.0, 130.81, 146.83];
+      this.musicTimer = setInterval(() => {
+        if (this.muted || !this.musicOn || !this.ctx) return;
+        this.step++;
+        const n = scale[Math.floor(Math.random() * scale.length)];
+        this.tone({ freq: n, dur: 0.5, type: 'triangle', vol: 0.16, dest: this.musicGain });
+        if (this.step % 4 === 0) {
+          this.tone({ freq: bass[(this.step / 4) % bass.length], dur: 1.1, type: 'sine', vol: 0.5, dest: this.musicGain });
+        }
+      }, 420);
+    },
+    stopMusic() {
+      if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+    }
+  };
+
+  function sfx(name) {
+    Audio.init();
+    Audio.resume();
+    if (Audio.muted) return;
+    switch (name) {
+      case 'step': Audio.tone({ freq: 150 + Math.random() * 40, dur: 0.07, type: 'triangle', vol: 0.10, slide: 110 }); break;
+      case 'jump': Audio.tone({ freq: 320, dur: 0.14, type: 'square', vol: 0.14, slide: 620 }); break;
+      case 'place': Audio.tone({ freq: 200, dur: 0.10, type: 'square', vol: 0.18, slide: 330 }); sfx('thud'); break;
+      case 'thud': Audio.noise({ dur: 0.07, vol: 0.10, hp: 300 }); break;
+      case 'break': Audio.noise({ dur: 0.16, vol: 0.22, hp: 600 }); break;
+      case 'spawn': Audio.tone({ freq: 520, dur: 0.10, type: 'triangle', vol: 0.18 }); setTimeout(() => Audio.tone({ freq: 700, dur: 0.12, type: 'triangle', vol: 0.16 }), 90); break;
+      case 'heart': Audio.tone({ freq: 660, dur: 0.14, type: 'sine', vol: 0.22 }); setTimeout(() => Audio.tone({ freq: 880, dur: 0.18, type: 'sine', vol: 0.20 }), 120); break;
+      case 'ui': Audio.tone({ freq: 700, dur: 0.06, type: 'square', vol: 0.10 }); break;
+      case 'open': Audio.tone({ freq: 420, dur: 0.08, type: 'square', vol: 0.12, slide: 640 }); break;
+      case 'close': Audio.tone({ freq: 620, dur: 0.08, type: 'square', vol: 0.12, slide: 380 }); break;
+      case 'door': Audio.tone({ freq: 300, dur: 0.16, type: 'sawtooth', vol: 0.12, slide: 180 }); break;
+      case 'welcome': [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => Audio.tone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.16 }), i * 130)); break;
+      case 'room': Audio.tone({ freq: 480, dur: 0.1, type: 'square', vol: 0.14 }); setTimeout(() => Audio.tone({ freq: 720, dur: 0.14, type: 'square', vol: 0.14 }), 110); break;
+      case 'water': Audio.tone({ freq: 280, dur: 0.16, type: 'sine', vol: 0.12, slide: 520 }); break;
+    }
+  }
+
+  /* ================= 3D MINECRAFT ENGINE ================= */
+  const gameSection = $('#game');
+  const canvas = $('#game-canvas');
+
+  const ITEMS = {
+    /* --- Blocks & Liquids --- */
+    grass:   { kind: 'block', name: 'Grass',     swatch: 'blk grass',     top: 0x5fae3e, side: 0x8b5a35, bottom: 0x7a4a30, solid: true },
+    dirt:    { kind: 'block', name: 'Dirt',      swatch: 'blk dirt',      color: 0x8b5a35, solid: true },
+    cobble:  { kind: 'block', name: 'Cobble',    swatch: 'blk cobble',    color: 0x7c828d, solid: true },
+    stone:   { kind: 'block', name: 'Stone',     swatch: 'blk stone',     color: 0x94a3b8, solid: true },
+    planks:  { kind: 'block', name: 'Planks',    swatch: 'blk planks',    color: 0xc8985a, solid: true },
+    sakura:  { kind: 'block', name: 'Sakura',    swatch: 'blk sakura',    color: 0xf472b6, solid: true },
+    glass:   { kind: 'block', name: 'Glass',     swatch: 'blk glass',     color: 0xbae6fd, solid: true, transparent: true, opacity: 0.42 },
+    lantern: { kind: 'block', name: 'Lantern',   swatch: 'blk lantern-b', color: 0xfbbf24, solid: true, emissive: 0xf59e0b },
+    heart:   { kind: 'block', name: 'Heart',     swatch: 'blk heart',     color: 0xec4899, solid: true, emissive: 0x9d174d },
+    sign:    { kind: 'block', name: 'Love Sign', swatch: 'blk sign',      color: 0xc8985a, solid: true },
+    sand:    { kind: 'block', name: 'Sand',      swatch: 'blk sand',      color: 0xf3d288, solid: true },
+    snow:    { kind: 'block', name: 'Snow',      swatch: 'blk snow',      color: 0xf8fafc, solid: true },
+    gold:    { kind: 'block', name: 'Gold',      swatch: 'blk gold-b',    color: 0xeab308, solid: true },
+    palm:    { kind: 'block', name: 'Palm Leaves', swatch: 'blk palm', color: 0x27834b, solid: true },
+    treasure_chest: { kind: 'block', name: 'Treasure Chest', swatch: 'blk treasure', color: 0x8b5a35, solid: true },
+    water:   { kind: 'block', name: 'Water',     swatch: 'blk water',     color: 0x38bdf8, solid: false, transparent: true, opacity: 0.65 },
+    lava:    { kind: 'block', name: 'Lava',      swatch: 'blk lava',      color: 0xf97316, solid: false, emissive: 0xdc2626, emissiveIntensity: 0.55 },
+    milk:    { kind: 'block', name: 'Milk',      swatch: 'blk milk',      color: 0xffffff, solid: false, transparent: true, opacity: 0.85 },
+
+    /* --- Clay & Bricks (dagdag) --- */
+    clay:          { kind: 'block', name: 'Clay',              swatch: 'blk clay',        color: 0xa4a8b4, solid: true },
+    bricks:        { kind: 'block', name: 'Clay Bricks',       swatch: 'blk clay-brick',  color: 0xa5463a, solid: true },
+    brick_stairs:  { kind: 'block', name: 'Brick Stairs',      swatch: 'blk stair',       color: 0xa5463a, solid: true },
+    brick_slab:    { kind: 'block', name: 'Brick Slab',        swatch: 'blk slab',        color: 0xa5463a, solid: true },
+    brick_wall:    { kind: 'block', name: 'Brick Wall',        swatch: 'blk wallb',       color: 0xa5463a, solid: true },
+    stone_bricks:  { kind: 'block', name: 'Stone Bricks',      swatch: 'blk stone-brk',   color: 0x8d939c, solid: true },
+    mossy_bricks:  { kind: 'block', name: 'Mossy Stone Bricks',swatch: 'blk mossy-brk',   color: 0x6d8a5a, solid: true },
+    cracked_bricks:{ kind: 'block', name: 'Cracked Stone Bricks',swatch:'blk cracked-brk', color: 0x7f858e, solid: true },
+    chiseled_bricks:{kind: 'block', name: 'Chiseled Stone Bricks',swatch:'blk chisel-brk',color: 0x9aa1aa, solid: true },
+    mud_bricks:    { kind: 'block', name: 'Mud Bricks',        swatch: 'blk mud-brk',     color: 0x6b5636, solid: true },
+    nether_bricks: { kind: 'block', name: 'Nether Bricks',     swatch: 'blk nether-brk',  color: 0x35202b, solid: true },
+    red_nether:    { kind: 'block', name: 'Red Nether Bricks', swatch: 'blk red-nether',  color: 0x8f2b28, solid: true },
+    end_bricks:    { kind: 'block', name: 'End Stone Bricks',  swatch: 'blk end-brk',     color: 0xd9d4a8, solid: true },
+    deepslate_bricks:{kind:'block', name: 'Deepslate Bricks',  swatch: 'blk deep-brk',    color: 0x4a4f58, solid: true },
+    tuff_bricks:   { kind: 'block', name: 'Tuff Bricks',       swatch: 'blk tuff-brk',    color: 0x6b7065, solid: true },
+    resin_bricks:  { kind: 'block', name: 'Resin Bricks',      swatch: 'blk resin-brk',   color: 0xc95d20, solid: true },
+
+    /* --- Eggs: items --- */
+    egg_item:      { kind: 'egg', mob: 'chicken',  name: 'Egg',          swatch: 'egg egg-chicken-item', color: 0xffffff, shirt: 0xef4444 },
+    egg_dragon_egg:{ kind: 'egg', mob: 'enderdragon', name: 'Dragon Egg', swatch: 'egg egg-dragon-egg', color: 0x1a1a2e, shirt: 0x7a3fbf },
+    egg_turtle_egg:{ kind: 'egg', mob: 'turtle',   name: 'Turtle Egg',   swatch: 'egg egg-turtle-egg', color: 0x5b8c47, shirt: 0x2f5d2a },
+    egg_sniffer_egg:{kind: 'egg', mob: 'sniffer',  name: 'Sniffer Egg',  swatch: 'egg egg-sniffer-egg', color: 0x9a6b4f, shirt: 0x6b4a34 },
+
+    /* --- Eggs: passive mobs --- */
+    egg_allay:     { kind: 'egg', mob: 'allay',     name: 'Allay Egg',     swatch: 'egg egg-allay',     color: 0x7fd1e0, shirt: 0xa8e6ee },
+    egg_armadillo: { kind: 'egg', mob: 'armadillo', name: 'Armadillo Egg', swatch: 'egg egg-armadillo', color: 0xa08974, shirt: 0x6b5a4a },
+    egg_axolotl:   { kind: 'egg', mob: 'axolotl',   name: 'Axolotl Egg',   swatch: 'egg egg-axolotl',   color: 0xf7a8c4, shirt: 0xdb2777 },
+    egg_bat:       { kind: 'egg', mob: 'bat',       name: 'Bat Egg',       swatch: 'egg egg-bat',       color: 0x4a3a2a, shirt: 0x2b1b17 },
+    egg_bee:       { kind: 'egg', mob: 'bee',       name: 'Bee Egg',       swatch: 'egg egg-bee',       color: 0xf7d154, shirt: 0x2b1b17 },
+    egg_camel:     { kind: 'egg', mob: 'camel',     name: 'Camel Egg',     swatch: 'egg egg-camel',     color: 0xd9b26a, shirt: 0xc29a4f },
+    egg_cat:       { kind: 'egg', mob: 'cat',       name: 'Cat Egg',       swatch: 'egg egg-cat',       color: 0xf2b274, shirt: 0xf2b274 },
+    egg_chicken:   { kind: 'egg', mob: 'chicken',   name: 'Chicken Egg',   swatch: 'egg egg-chicken',   color: 0xffffff, shirt: 0xef4444 },
+    egg_cod:       { kind: 'egg', mob: 'cod',       name: 'Cod Egg',       swatch: 'egg egg-cod',       color: 0xb58a5a, shirt: 0x8a6a42 },
+    egg_cow:       { kind: 'egg', mob: 'cow',       name: 'Cow Egg',       swatch: 'egg egg-cow',       color: 0x4a3525, shirt: 0xffffff },
+    egg_dolphin:   { kind: 'egg', mob: 'dolphin',   name: 'Dolphin Egg',   swatch: 'egg egg-dolphin',   color: 0x8fa9c4, shirt: 0xdbe6f0 },
+    egg_donkey:    { kind: 'egg', mob: 'donkey',    name: 'Donkey Egg',    swatch: 'egg egg-donkey',    color: 0x8d8d8d, shirt: 0x6b6b6b },
+    egg_fox:       { kind: 'egg', mob: 'fox',       name: 'Fox Egg',       swatch: 'egg egg-fox',       color: 0xe07f2c, shirt: 0xffffff },
+    egg_frog:      { kind: 'egg', mob: 'frog',      name: 'Frog Egg',      swatch: 'egg egg-frog',      color: 0x8bbf3f, shirt: 0x5a8f22 },
+    egg_glow_squid:{ kind: 'egg', mob: 'glowsquid', name: 'Glow Squid Egg',swatch: 'egg egg-glow-squid',color: 0x4fd1c5, shirt: 0x2fa89e },
+    egg_goat:      { kind: 'egg', mob: 'goat',      name: 'Goat Egg',      swatch: 'egg egg-goat',      color: 0xcfc7b4, shirt: 0x8f8878 },
+    egg_horse:     { kind: 'egg', mob: 'horse',     name: 'Horse Egg',     swatch: 'egg egg-horse',     color: 0xa1714b, shirt: 0x6b4a2f },
+    egg_iron_golem:{ kind: 'egg', mob: 'irongolem', name: 'Iron Golem Egg',swatch: 'egg egg-iron-golem',color: 0xc9c2b0, shirt: 0x8f8878 },
+    egg_llama:     { kind: 'egg', mob: 'llama',     name: 'Llama Egg',     swatch: 'egg egg-llama',     color: 0xd8c6a3, shirt: 0xb8a37e },
+    egg_mooshroom: { kind: 'egg', mob: 'mooshroom', name: 'Mooshroom Egg', swatch: 'egg egg-mooshroom', color: 0xe05555, shirt: 0xffffff },
+    egg_mule:      { kind: 'egg', mob: 'mule',      name: 'Mule Egg',      swatch: 'egg egg-mule',      color: 0x6b5a4a, shirt: 0x4a3d31 },
+    egg_ocelot:    { kind: 'egg', mob: 'ocelot',    name: 'Ocelot Egg',    swatch: 'egg egg-ocelot',    color: 0xe2b04a, shirt: 0xc29a2f },
+    egg_panda:     { kind: 'egg', mob: 'panda',     name: 'Panda Egg',     swatch: 'egg egg-panda',     color: 0xf2f2f2, shirt: 0x2b1b17 },
+    egg_parrot:    { kind: 'egg', mob: 'parrot',    name: 'Parrot Egg',    swatch: 'egg egg-parrot',    color: 0x4caf50, shirt: 0xef4444 },
+    egg_pig:       { kind: 'egg', mob: 'pig',       name: 'Pig Egg',       swatch: 'egg egg-pig',       color: 0xf49ac2, shirt: 0xf49ac2 },
+    egg_polar_bear:{ kind: 'egg', mob: 'polarbear', name: 'Polar Bear Egg',swatch: 'egg egg-polar',     color: 0xe8f1f5, shirt: 0xf8fafc },
+    egg_pufferfish:{ kind: 'egg', mob: 'pufferfish',name: 'Pufferfish Egg',swatch: 'egg egg-puffer',    color: 0xe0c257, shirt: 0x8f7a2a },
+    egg_rabbit:    { kind: 'egg', mob: 'rabbit',    name: 'Rabbit Egg',    swatch: 'egg egg-rabbit',    color: 0xc9a68b, shirt: 0xa8836a },
+    egg_salmon:    { kind: 'egg', mob: 'salmon',    name: 'Salmon Egg',    swatch: 'egg egg-salmon',    color: 0xe07f7f, shirt: 0xb05555 },
+    egg_sheep:     { kind: 'egg', mob: 'sheep',     name: 'Sheep Egg',     swatch: 'egg egg-sheep',     color: 0xf1f5f9, shirt: 0xf8fafc },
+    egg_skeleton_horse:{kind:'egg',mob:'skeletonhorse',name:'Skeleton Horse Egg',swatch:'egg egg-skeleton-horse',color:0xd9d9d9,shirt:0xb0b0b0 },
+    egg_sniffer:   { kind: 'egg', mob: 'sniffer',   name: 'Sniffer Spawn Egg', swatch: 'egg egg-sniffer', color: 0x9a6b4f, shirt: 0x6b4a34 },
+    egg_snow_golem:{ kind: 'egg', mob: 'snowgolem', name: 'Snow Golem Egg',swatch: 'egg egg-snow-golem',color: 0xeaf2f7, shirt: 0xf97316 },
+    egg_squid:     { kind: 'egg', mob: 'squid',     name: 'Squid Egg',     swatch: 'egg egg-squid',     color: 0x5a6b96, shirt: 0x3f4d70 },
+    egg_strider:   { kind: 'egg', mob: 'strider',   name: 'Strider Egg',   swatch: 'egg egg-strider',   color: 0xd94f4f, shirt: 0x8f2b2b },
+    egg_tadpole:   { kind: 'egg', mob: 'tadpole',   name: 'Tadpole Egg',   swatch: 'egg egg-tadpole',   color: 0x6b4a2a, shirt: 0x4a3320 },
+    egg_trader_llama:{kind:'egg',mob:'traderllama', name: 'Trader Llama Egg',swatch:'egg egg-trader',   color: 0x7a6fbc, shirt: 0x5a4f96 },
+    egg_tropical:  { kind: 'egg', mob: 'tropicalfish',name:'Tropical Fish Egg',swatch:'egg egg-tropical',color: 0xf2a13b, shirt: 0x38bdf8 },
+    egg_turtle:    { kind: 'egg', mob: 'turtle',    name: 'Turtle Spawn Egg',swatch: 'egg egg-turtle',  color: 0x5b8c47, shirt: 0x2f5d2a },
+    egg_villager:  { kind: 'egg', mob: 'villager',  name: 'Villager Egg',  swatch: 'egg egg-villager',  color: 0xb87a56, shirt: 0x2e7d32 },
+    egg_wandering_trader:{kind:'egg',mob:'wanderingtrader',name:'Wandering Trader Egg',swatch:'egg egg-wanderer',color:0x5a6fb0,shirt:0x3f4f8f },
+    egg_wolf:      { kind: 'egg', mob: 'wolf',      name: 'Wolf Egg',      swatch: 'egg egg-wolf',      color: 0x94a3b8, shirt: 0xcbd5e1 },
+    egg_zombie_horse:{kind:'egg',mob:'zombiehorse', name: 'Zombie Horse Egg',swatch:'egg egg-zombie-horse',color:0x5b7a55,shirt:0x3f5a3a },
+
+    /* --- Eggs: hostile / nether / end --- */
+    egg_blaze:     { kind: 'egg', mob: 'blaze',     name: 'Blaze Egg',     swatch: 'egg egg-blaze',     color: 0xe2a53c, shirt: 0xf97316 },
+    egg_bogged:    { kind: 'egg', mob: 'bogged',    name: 'Bogged Egg',    swatch: 'egg egg-bogged',    color: 0x6f7a55, shirt: 0x4a5237 },
+    egg_breeze:    { kind: 'egg', mob: 'breeze',    name: 'Breeze Egg',    swatch: 'egg egg-breeze',    color: 0x8fd0e0, shirt: 0x4fa8c4 },
+    egg_cave_spider:{kind:'egg',mob:'cavespider',   name: 'Cave Spider Egg',swatch:'egg egg-cave-spider',color:0x3a4a5a,shirt:0x22303d },
+    egg_creaking:  { kind: 'egg', mob: 'creaking',  name: 'Creaking Egg',  swatch: 'egg egg-creaking',  color: 0x4a3b2a, shirt: 0xc95d20 },
+    egg_creeper:   { kind: 'egg', mob: 'creeper',   name: 'Creeper Egg',   swatch: 'egg egg-creeper',   color: 0x4fae4f, shirt: 0x2b6b2b },
+    egg_drowned:   { kind: 'egg', mob: 'drowned',   name: 'Drowned Egg',   swatch: 'egg egg-drowned',   color: 0x3f7a6a, shirt: 0x2b5a4d },
+    egg_elder_guardian:{kind:'egg',mob:'elderguardian',name:'Elder Guardian Egg',swatch:'egg egg-elder-guardian',color:0x9fb6a8,shirt:0x6f8a7a },
+    egg_enderman:  { kind: 'egg', mob: 'enderman',  name: 'Enderman Egg',  swatch: 'egg egg-enderman',  color: 0x141428, shirt: 0x7a3fbf },
+    egg_endermite: { kind: 'egg', mob: 'endermite', name: 'Endermite Egg', swatch: 'egg egg-endermite', color: 0x7a6f9a, shirt: 0x4f466b },
+    egg_evoker:    { kind: 'egg', mob: 'evoker',    name: 'Evoker Egg',    swatch: 'egg egg-evoker',    color: 0xa8a29a, shirt: 0x6b655e },
+    egg_ghast:     { kind: 'egg', mob: 'ghast',     name: 'Ghast Egg',     swatch: 'egg egg-ghast',     color: 0xe8e2d8, shirt: 0xb8b0a3 },
+    egg_guardian:  { kind: 'egg', mob: 'guardian',  name: 'Guardian Egg',  swatch: 'egg egg-guardian',  color: 0x8fb0a0, shirt: 0x5f8070 },
+    egg_hoglin:    { kind: 'egg', mob: 'hoglin',    name: 'Hoglin Egg',    swatch: 'egg egg-hoglin',    color: 0xc98a6a, shirt: 0x8f5a3f },
+    egg_husk:      { kind: 'egg', mob: 'husk',      name: 'Husk Egg',      swatch: 'egg egg-husk',      color: 0x8f8a5a, shirt: 0x6b6642 },
+    egg_magma_cube:{ kind: 'egg', mob: 'magmacube', name: 'Magma Cube Egg',swatch: 'egg egg-magma',     color: 0x5a2318, shirt: 0xf97316 },
+    egg_phantom:   { kind: 'egg', mob: 'phantom',   name: 'Phantom Egg',   swatch: 'egg egg-phantom',   color: 0x4a5a6a, shirt: 0x2f3d4a },
+    egg_piglin:    { kind: 'egg', mob: 'piglin',    name: 'Piglin Egg',    swatch: 'egg egg-piglin',    color: 0xc98a7a, shirt: 0x8f5a4f },
+    egg_piglin_brute:{kind:'egg',mob:'piglinbrute', name: 'Piglin Brute Egg',swatch:'egg egg-piglin-brute',color:0xa8665a,shirt:0x7a443a },
+    egg_pillager:  { kind: 'egg', mob: 'pillager',  name: 'Pillager Egg',  swatch: 'egg egg-pillager',  color: 0x8a8f96, shirt: 0x5f646b },
+    egg_ravager:   { kind: 'egg', mob: 'ravager',   name: 'Ravager Egg',   swatch: 'egg egg-ravager',   color: 0x6b5a4a, shirt: 0x4a3d31 },
+    egg_shulker:   { kind: 'egg', mob: 'shulker',   name: 'Shulker Egg',   swatch: 'egg egg-shulker',   color: 0xa86fc4, shirt: 0x7a4f96 },
+    egg_silverfish:{ kind: 'egg', mob: 'silverfish',name: 'Silverfish Egg',swatch: 'egg egg-silverfish',color: 0x9aa1aa, shirt: 0x6b727a },
+    egg_skeleton:  { kind: 'egg', mob: 'skeleton',  name: 'Skeleton Egg',  swatch: 'egg egg-skeleton',  color: 0xdcdcdc, shirt: 0xb0b0b0 },
+    egg_slime:     { kind: 'egg', mob: 'slime',     name: 'Slime Egg',     swatch: 'egg egg-slime',     color: 0x7fd17f, shirt: 0x4fae4f },
+    egg_spider:    { kind: 'egg', mob: 'spider',    name: 'Spider Egg',    swatch: 'egg egg-spider',    color: 0x4a3328, shirt: 0x2b1b17 },
+    egg_stray:     { kind: 'egg', mob: 'stray',     name: 'Stray Egg',     swatch: 'egg egg-stray',     color: 0xc6d3dc, shirt: 0x8fa8b8 },
+    egg_vex:       { kind: 'egg', mob: 'vex',       name: 'Vex Egg',       swatch: 'egg egg-vex',       color: 0x8fb7d0, shirt: 0x5f8fa8 },
+    egg_vindicator:{ kind: 'egg', mob: 'vindicator',name: 'Vindicator Egg',swatch: 'egg egg-vindicator',color: 0x7a7f86, shirt: 0x4f545b },
+    egg_warden:    { kind: 'egg', mob: 'warden',    name: 'Warden Egg',    swatch: 'egg egg-warden',    color: 0x1f3a45, shirt: 0x4fd1c5 },
+    egg_witch:     { kind: 'egg', mob: 'witch',     name: 'Witch Egg',     swatch: 'egg egg-witch',     color: 0x6b5a8a, shirt: 0x4f3f6b },
+    egg_wither_skeleton:{kind:'egg',mob:'witherskeleton',name:'Wither Skeleton Egg',swatch:'egg egg-wither-skeleton',color:0x22262b,shirt:0x3f444b },
+    egg_zoglin:    { kind: 'egg', mob: 'zoglin',    name: 'Zoglin Egg',    swatch: 'egg egg-zoglin',    color: 0xc06a6a, shirt: 0x8f3f3f },
+    egg_zombie:    { kind: 'egg', mob: 'zombie',    name: 'Zombie Egg',    swatch: 'egg egg-zombie',    color: 0x4d9e5c, shirt: 0x008080 },
+    egg_zombie_villager:{kind:'egg',mob:'zombievillager',name:'Zombie Villager Egg',swatch:'egg egg-zombie-villager',color:0x6a8f6a,shirt:0x3f6b3f },
+    egg_zombified_piglin:{kind:'egg',mob:'zombifiedpiglin',name:'Zombified Piglin Egg',swatch:'egg egg-zombified-piglin',color:0xc98a8a,shirt:0x8f5a5a },
+    egg_ender_dragon:{kind:'egg',mob:'enderdragon', name: 'Ender Dragon Egg',swatch:'egg egg-dragon',  color: 0x1a1a2e, shirt: 0x7a3fbf },
+    egg_carabao: { kind: 'egg', mob: 'carabao', name: 'Carabao Egg', swatch: 'egg egg-carabao', color: 0x554231, shirt: 0x3c2b21 },
+    egg_philippineeagle: { kind: 'egg', mob: 'philippineeagle', name: 'Philippine Eagle Egg', swatch: 'egg egg-philippineeagle', color: 0x5b4631, shirt: 0xf0d18a },
+    egg_tarsier: { kind: 'egg', mob: 'tarsier', name: 'Tarsier Egg', swatch: 'egg egg-tarsier', color: 0xb58a64, shirt: 0xe9c99c },
+    egg_butanding: { kind: 'egg', mob: 'butanding', name: 'Butanding Egg', swatch: 'egg egg-butanding', color: 0x667f9c, shirt: 0xd7e3ed },
+    egg_pawikan: { kind: 'egg', mob: 'turtle', name: 'Pawikan Egg', swatch: 'egg egg-pawikan', color: 0x5b8c47, shirt: 0x2f5d2a },
+    egg_wither:    { kind: 'egg', mob: 'wither',    name: 'Wither Egg',    swatch: 'egg egg-wither-skeleton', color: 0x1a1a1a, shirt: 0x4a4a4a },
+    egg_npc:       { kind: 'egg', mob: 'npc',       name: 'NPC Egg',       swatch: 'egg egg-npc',       color: 0xb0a89a, shirt: 0x6b655e },
+    egg_agent:     { kind: 'egg', mob: 'agent',     name: 'Agent Egg',     swatch: 'egg egg-agent',     color: 0x9a8f7a, shirt: 0x4f9ac4 }
+  };
+
+  const BLOCK_KEYS = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'block' && !/brick|clay|wall|stair|slab/.test(k));
+  const BRICK_KEYS = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'block' && /brick|clay/.test(k));
+  const EGG_KEYS = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'egg');
+  let hotbarIds = ['grass', 'dirt', 'cobble', 'planks', 'sakura', 'glass', 'bricks', 'heart', 'egg_villager'];
+
+  let scene, camera, renderer, raycaster;
+  let worldMap = new Map();
+  let heartsGroup, mobsGroup, peersGroup, playerRig;
+  let activeSlot = 0;
+  let heartsSent = 0;
+  let treasuresFound = 0;
+  let currentUser = null;
+  let muted = false;
+  let animId = null;
+
+  const mobs = [];
+  const peers = new Map();
+  const clientId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('sakuracraft_room_v1') : null;
+
+  const keys = {};
+  let yaw = 0, pitch = -0.15;
+  let thirdPerson = true;
+  let velY = 0;
+  let onGround = false;
+  const playerPos = new THREE.Vector3(0, 5, 14);
+  const PLAYER_EYE = 1.6;
+  const PLAYER_RADIUS = 0.35;
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const materialCache = new Map();
+  const floatingHearts = [];
+  const ARCHIPELAGO = [
+    { name: 'Luzon', cx: 0, cz: 0, rx: 14, rz: 15 },
+    { name: 'Palawan', cx: -25, cz: 2, rx: 5, rz: 15 },
+    { name: 'Visayas', cx: 21, cz: 2, rx: 10, rz: 11 },
+    { name: 'Mindanao', cx: 3, cz: 26, rx: 13, rz: 9 },
+    { name: 'Batanes', cx: -5, cz: -29, rx: 6, rz: 7 },
+    { name: 'Samar', cx: 30, cz: -21, rx: 6, rz: 10 }
+  ];
+  const WORLD_EDGE_X = 42;
+  const WORLD_EDGE_Z = 40;
+  let waterPlane = null;
+
+  /* ---------- DRESS ROOM data ---------- */
+  const FACES = [
+    { id: 'calm',   name: 'Calm' },   { id: 'smile',  name: 'Smile' },  { id: 'wink',   name: 'Wink' },
+    { id: 'serious',name: 'Serious' },{ id: 'blush',  name: 'Blush' },  { id: 'sleepy', name: 'Sleepy' },
+    { id: 'happy',  name: 'Happy' },  { id: 'pout',   name: 'Pout' },   { id: 'star',   name: 'Star eyes' }
+  ];
+  const BODIES = [
+    { id: 'slim',   name: 'Slim',   sw: 0.50, sd: 0.30 },
+    { id: 'normal', name: 'Normal', sw: 0.62, sd: 0.34 },
+    { id: 'broad',  name: 'Broad',  sw: 0.74, sd: 0.40 }
+  ];
+  const HAIRS = ['Short', 'Fluffy', 'Undercut', 'Long', 'Buzz', 'Messy'];
+  const ATTIRE = [
+    { id: 'tee',    name: 'T-Shirt',    top: 0xec4899, bot: 0x334155 },
+    { id: 'hoodie', name: 'Hoodie',     top: 0x38bdf8, bot: 0x1e293b },
+    { id: 'suit',   name: 'Suit',       top: 0x1f2937, bot: 0x111827 },
+    { id: 'kimono', name: 'Kimono',     top: 0xf472b6, bot: 0x9d174d },
+    { id: 'vest',   name: 'Vest',       top: 0xfbbf24, bot: 0x78350f },
+    { id: 'uniform',name: 'School Uni', top: 0xf8fafc, bot: 0x334155 },
+    { id: 'noble',  name: 'Noble',      top: 0x7c3aed, bot: 0x312e81 },
+    { id: 'sport',  name: 'Sporty',     top: 0x22c55e, bot: 0x166534 },
+    { id: 'yukata', name: 'Yukata',     top: 0x60a5fa, bot: 0x1e3a8a },
+    { id: 'punk',   name: 'Punk',       top: 0x111827, bot: 0x4c1d95 },
+    { id: 'beach',  name: 'Beach Fit',  top: 0xfdba74, bot: 0x0ea5e9 },
+    { id: 'royal',  name: 'Royal',      top: 0xfacc15, bot: 0x581c87 }
+  ];
+
+  const DEFAULT_LOOK = {
+    face: 'smile', body: 'normal', hair: 'Fluffy',
+    hairColor: 0x2b1b17, skin: 0xf1c7a0,
+    top: 0xec4899, bot: 0x334155, attire: 'tee'
+  };
+  const look = { ...DEFAULT_LOOK };
+  let avatarParts = null;
+
+  function keyOf(x, y, z) { return `${Math.round(x)},${Math.round(y)},${Math.round(z)}`; }
+
+  function renderHotbar() {
+    const ol = $('.hotbar');
+    ol.innerHTML = '';
+    hotbarIds.forEach((id, idx) => {
+      const item = ITEMS[id] || ITEMS.grass;
+      const li = document.createElement('li');
+      li.className = 'slot' + (idx === activeSlot ? ' active' : '');
+      li.dataset.item = id;
+      li.innerHTML = `<b>${idx + 1}</b><i class="${esc(item.swatch)}"></i><span>${esc(item.name)}</span>`;
+      li.addEventListener('click', () => selectSlot(idx));
+      ol.appendChild(li);
+    });
+  }
+
+  function renderPicker(tab = 'blocks') {
+    const list = $('#picker-list');
+    const sourceKeys = tab === 'eggs' ? EGG_KEYS : (tab === 'bricks' ? BRICK_KEYS : BLOCK_KEYS);
+    list.innerHTML = '';
+    sourceKeys.forEach(id => {
+      const item = ITEMS[id];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-item';
+      btn.innerHTML = `<i class="${esc(item.swatch)}"></i><span>${esc(item.name)}</span>`;
+      btn.addEventListener('click', () => {
+        hotbarIds[activeSlot] = id;
+        renderHotbar();
+        $('#more-drawer').hidden = true;
+        sfx('ui');
+        toast(`Equipped <b>${esc(item.name)}</b> in slot ${activeSlot + 1}.`, 'ok', 2000);
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  $('#btn-dots').addEventListener('click', () => {
+    const drawer = $('#more-drawer');
+    const nextHidden = !drawer.hidden;
+    drawer.hidden = nextHidden;
+    sfx(nextHidden ? 'close' : 'open');
+    if (!nextHidden) {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      const activeTab = $('.tab-btn.active')?.dataset.tab || 'blocks';
+      renderPicker(activeTab);
+    }
+  });
+
+  $('#btn-close-drawer').addEventListener('click', () => { $('#more-drawer').hidden = true; sfx('close'); });
+
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPicker(btn.dataset.tab);
+      sfx('ui');
+    });
+  });
+
+  function getBlockMaterial(type) {
+    if (materialCache.has(type)) return materialCache.get(type);
+    const meta = ITEMS[type] || ITEMS.dirt;
+    if (type === 'grass') {
+      const mats = [
+        new THREE.MeshLambertMaterial({ color: meta.side }),
+        new THREE.MeshLambertMaterial({ color: meta.side }),
+        new THREE.MeshLambertMaterial({ color: meta.top }),
+        new THREE.MeshLambertMaterial({ color: meta.bottom }),
+        new THREE.MeshLambertMaterial({ color: meta.side }),
+        new THREE.MeshLambertMaterial({ color: meta.side })
+      ];
+      materialCache.set(type, mats);
+      return mats;
+    }
+    const mat = new THREE.MeshLambertMaterial({
+      color: meta.color,
+      transparent: Boolean(meta.transparent),
+      opacity: meta.opacity ?? 1,
+      emissive: meta.emissive ? new THREE.Color(meta.emissive) : new THREE.Color(0x000000),
+      emissiveIntensity: meta.emissiveIntensity ?? (meta.emissive ? 0.35 : 0)
+    });
+    materialCache.set(type, mat);
+    return mat;
+  }
+
+  function createSignSprite(text) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(20,24,41,0.9)';
+    g.fillRect(16, 20, 480, 88);
+    g.strokeStyle = '#f472b6'; g.lineWidth = 6;
+    g.strokeRect(16, 20, 480, 88);
+    g.fillStyle = '#fde68a';
+    g.font = 'bold 28px "Plus Jakarta Sans", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(`♥ ${text}`, 256, 64);
+    const tex = new THREE.CanvasTexture(c);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    sprite.scale.set(2.4, 0.6, 1);
+    return sprite;
+  }
+
+  /* Face texture — ang "mukha" ng avatar (dagdag na feature) */
+  function createFaceTexture(faceId, skinHex) {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    const g = c.getContext('2d');
+    const skin = '#' + skinHex.toString(16).padStart(6, '0');
+    g.fillStyle = skin; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#1b1b1b';
+    const eyeY = 13;
+    const drawEye = (x, h) => {
+      if (h === 'wink') { g.fillRect(x, eyeY + 1, 6, 1.6); return; }
+      if (h === 'sleepy') { g.fillRect(x, eyeY + 1, 6, 1.6); return; }
+      if (h === 'star') {
+        g.fillStyle = '#fbbf24';
+        g.beginPath();
+        g.moveTo(x + 3, eyeY - 2); g.lineTo(x + 4, eyeY + 1); g.lineTo(x + 6.5, eyeY + 1);
+        g.lineTo(x + 4.5, eyeY + 3); g.lineTo(x + 5.5, eyeY + 6); g.lineTo(x + 3, eyeY + 4);
+        g.lineTo(x + 0.5, eyeY + 6); g.lineTo(x + 1.5, eyeY + 3); g.lineTo(x - 0.5, eyeY + 1);
+        g.lineTo(x + 2, eyeY + 1); g.closePath(); g.fill();
+        g.fillStyle = '#1b1b1b';
+        return;
+      }
+      g.fillRect(x, eyeY, 5, h === 'serious' ? 2.4 : 4);
+    };
+    drawEye(7, faceId === 'wink' ? 'wink' : faceId);
+    drawEye(20, faceId === 'wink' ? 'open' : faceId);
+    if (faceId === 'serious') { g.fillRect(5, 9, 8, 1.4); g.fillRect(19, 9, 8, 1.4); }
+    if (faceId === 'blush' || faceId === 'happy') {
+      g.fillStyle = '#f472b6';
+      g.fillRect(3, 19, 6, 3); g.fillRect(23, 19, 6, 3);
+    }
+    g.fillStyle = '#1b1b1b';
+    const mouthY = 24;
+    if (faceId === 'pout') g.fillRect(14, mouthY, 4, 2);
+    else if (faceId === 'serious') g.fillRect(12, mouthY, 8, 1.6);
+    else if (faceId === 'smile' || faceId === 'happy') {
+      g.fillRect(12, mouthY, 8, 1.6);
+      g.fillRect(11, mouthY - 1, 1.6, 1.6); g.fillRect(19.4, mouthY - 1, 1.6, 1.6);
+    } else g.fillRect(13, mouthY, 6, 1.6);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createNameTag(name) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 96;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'rgba(20,24,41,0.82)';
+    context.beginPath();
+    context.roundRect(12, 12, 488, 72, 22);
+    context.fill();
+    context.strokeStyle = '#f472b6';
+    context.lineWidth = 5;
+    context.stroke();
+    context.fillStyle = '#fff';
+    context.font = 'bold 36px "Plus Jakarta Sans", sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(String(name || 'Player').slice(0, 20), 256, 49);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
+    tag.position.y = 2.45;
+    tag.scale.set(2.2, 0.42, 1);
+    return tag;
+  }
+
+  function buildBlockyAvatar(opt = {}) {
+    const faceId = opt.face || look.face;
+    const bodyId = opt.body || look.body;
+    const bodyDef = BODIES.find(b => b.id === bodyId) || BODIES[1];
+    const skin = opt.skin ?? look.skin;
+    const hairColor = opt.hairColor ?? look.hairColor;
+    const topColor = opt.top ?? look.top;
+    const botColor = opt.bot ?? look.bot;
+    const hairStyle = opt.hair || look.hair;
+
+    const g = new THREE.Group();
+
+    const headMat = new THREE.MeshLambertMaterial({ color: skin, map: createFaceTexture(faceId, skin) });
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), headMat);
+    head.position.y = 1.48;
+
+    const hairMats = [];
+    const hm = new THREE.MeshLambertMaterial({ color: hairColor });
+    if (hairStyle === 'Buzz') {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.10, 0.57), hm);
+      h.position.y = 1.75; hairMats.push(h);
+    } else if (hairStyle === 'Short') {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.18, 0.59), hm);
+      h.position.y = 1.73; hairMats.push(h);
+    } else if (hairStyle === 'Fluffy') {
+      for (const [dx, dy, dz] of [[0, .76, 0], [.16, .72, .1], [-.16, .72, -.1], [.1, .7, -.16], [-.1, .7, .16]]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.35), hm);
+        b.position.set(dx, 1.48 + dy, dz); hairMats.push(b);
+      }
+    } else if (hairStyle === 'Undercut') {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.14, 0.60), hm);
+      h.position.y = 1.75; hairMats.push(h);
+      for (const dx of [-.22, .22]) {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.6), hm);
+        s.position.set(dx, 1.62, 0); hairMats.push(s);
+      }
+    } else if (hairStyle === 'Messy') {
+      for (let i = 0; i < 7; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), hm);
+        b.position.set((Math.random() - .5) * .5, 1.72 + Math.random() * .14, (Math.random() - .5) * .5);
+        hairMats.push(b);
+      }
+    } else { /* Long */
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.22, 0.60), hm);
+      h.position.y = 1.74; hairMats.push(h);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.6, 0.14), hm);
+      back.position.set(0, 1.32, -0.26); hairMats.push(back);
+    }
+
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(bodyDef.sw, 0.72, bodyDef.sd),
+      new THREE.MeshLambertMaterial({ color: topColor })
+    );
+    torso.position.y = 0.85;
+
+    const legGeo = new THREE.BoxGeometry(0.28, 0.5, 0.3);
+    const legMat = new THREE.MeshLambertMaterial({ color: botColor });
+    const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.15, 0.25, 0);
+    const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.15, 0.25, 0);
+
+    const armGeo = new THREE.BoxGeometry(0.16, 0.6, 0.24);
+    const armMat = new THREE.MeshLambertMaterial({ color: topColor });
+    const armL = new THREE.Mesh(armGeo, armMat); armL.position.set(-(bodyDef.sw / 2 + 0.1), 0.86, 0);
+    const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(bodyDef.sw / 2 + 0.1, 0.86, 0);
+
+    g.add(head, ...hairMats, torso, legL, legR, armL, armR);
+    if (opt.nickname) g.add(createNameTag(opt.nickname));
+    g.userData.avatarParts = { head, hairMats, torso, legL, legR, armL, armR };
+    if (!opt.remote) avatarParts = g.userData.avatarParts;
+    return g;
+  }
+  function applyLookToRig() {
+    if (!playerRig) return;
+    disposeObject(playerRig);
+    scene.remove(playerRig);
+    playerRig = buildBlockyAvatar({ nickname: currentUser?.nickname });
+    playerRig.position.copy(playerPos);
+    scene.add(playerRig);
+    renderHotbar();
+  }
+
+  function disposeObject(object) {
+    object.traverse(child => {
+      if (!child.isMesh) return;
+      child.geometry.dispose();
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      materials.forEach(material => {
+        if (material.map) material.map.dispose();
+        material.dispose();
+      });
+    });
+  }
+
+  function spawnHeartBurst(origin, count = 8) {
+    const hGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+    const hMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(hGeo, hMat);
+      m.position.copy(origin).add(new THREE.Vector3(
+        (Math.random() - 0.5) * 1.1, Math.random() * 0.6, (Math.random() - 0.5) * 1.1
+      ));
+      heartsGroup.add(m);
+      floatingHearts.push({ mesh: m, vy: 1.1 + Math.random() * 1.2, life: 1.2 + Math.random() * 0.6 });
+    }
+  }
+
+  function setBlock(x, y, z, type, signText = '', broadcast = false) {
+    x = Math.round(x); y = Math.round(y); z = Math.round(z);
+    const k = keyOf(x, y, z);
+    removeBlock(x, y, z, false, false);
+    if (!type) return;
+
+    const mesh = type === 'treasure_chest' ? createTreasureChestMesh(x, y, z) : new THREE.Mesh(boxGeo, getBlockMaterial(type));
+    mesh.position.set(x, y, z);
+    mesh.traverse(child => {
+      if (!child.isMesh) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.userData = { gx: x, gy: y, gz: z, type };
+    });
+    mesh.userData = { gx: x, gy: y, gz: z, type };
+    scene.add(mesh);
+
+    let labelSprite = null;
+    if (type === 'sign' && signText) {
+      labelSprite = createSignSprite(signText);
+      labelSprite.position.set(x, y + 1.05, z);
+      scene.add(labelSprite);
+    }
+
+    worldMap.set(k, { x, y, z, type, mesh, labelSprite, text: signText });
+    if (broadcast) sendRoomMsg({ kind: 'block_set', x, y, z, type, text: signText });
+  }
+
+  function createTreasureChestMesh() {
+    const chest = new THREE.Group();
+    const wood = getBlockMaterial('treasure_chest');
+    const trim = getBlockMaterial('gold');
+    const parts = [
+      [new THREE.BoxGeometry(0.82, 0.62, 0.76), wood, 0, -0.1, 0],
+      [new THREE.BoxGeometry(0.86, 0.2, 0.8), wood, 0, 0.31, 0],
+      [new THREE.BoxGeometry(0.13, 0.74, 0.84), trim, 0, -0.02, 0.03],
+      [new THREE.BoxGeometry(0.18, 0.2, 0.06), trim, 0, 0.04, 0.43]
+    ];
+    parts.forEach(([geometry, material, x, y, z]) => {
+      const part = new THREE.Mesh(geometry, material);
+      part.position.set(x, y, z);
+      chest.add(part);
+    });
+    return chest;
+  }
+
+  function removeBlock(x, y, z, drop = true, broadcast = false) {
+    const k = keyOf(x, y, z);
+    const entry = worldMap.get(k);
+    if (!entry) return;
+    scene.remove(entry.mesh);
+    if (entry.type === 'treasure_chest') entry.mesh.traverse(child => { if (child.isMesh) child.geometry.dispose(); });
+    if (entry.labelSprite) scene.remove(entry.labelSprite);
+    worldMap.delete(k);
+    if (drop) spawnHeartBurst(new THREE.Vector3(x, y + 0.5, z), 3);
+    if (broadcast) sendRoomMsg({ kind: 'block_remove', x, y, z });
+  }
+
+  function isSolidAt(x, y, z) {
+    const entry = worldMap.get(keyOf(x, y, z));
+    if (!entry) return false;
+    return ITEMS[entry.type]?.solid !== false;
+  }
+  function hasBlock(x, y, z) { return worldMap.has(keyOf(x, y, z)); }
+
+  /* --- Mob meshes: hinati sa kategorya para sa mas magandang hugis --- */
+  function buildMobMesh(mobKind) {
+    const g = new THREE.Group();
+    const meta = ITEMS[`egg_${mobKind}`] || { color: 0xf49ac2, shirt: 0xffffff };
+    const C = meta.color, S = meta.shirt;
+
+    const QUAD = ['pig','cow','sheep','wolf','horse','donkey','mule','llama','traderllama','fox','polarbear','panda','goat','camel','hoglin','zoglin','carabao'];
+    const SMALL_QUAD = ['cat','ocelot','rabbit','armadillo','tarsier'];
+    const BIRD = ['chicken','parrot','philippineeagle'];
+    const FLYER = ['bat','allay','bee','vex','phantom'];
+    const SPHERE = ['slime','magmacube'];
+    const AQUATIC = ['cod','salmon','tropicalfish','pufferfish','tadpole','dolphin','squid','glowsquid','axolotl','turtle','butanding'];
+    const INSECT = ['spider','cavespider','silverfish','endermite'];
+    const HUMANISH = ['villager','wanderingtrader','zombie','husk','drowned','skeleton','stray','bogged','witherskeleton','zombievillager','zombifiedpiglin','piglin','piglinbrute','witch','evoker','vindicator','pillager','illusioner','npc','agent','snowgolem','irongolem'];
+    const DORMANT = ['shulker','creaking'];
+    const LARGE = ['enderdragon','wither','ravager','warden','ghast','elderguardian','guardian','blaze','breeze','strider','sniffer','zombiehorse','skeletonhorse','mooshroom','traderllama'];
+
+    if (QUAD.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 1.0), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.62;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshLambertMaterial({ color: C }));
+      head.position.set(0, 0.85, 0.65);
+      const legGeo = new THREE.BoxGeometry(0.2, 0.36, 0.2);
+      const legMat = new THREE.MeshLambertMaterial({ color: S });
+      for (const lx of [-0.22, 0.22]) for (const lz of [-0.35, 0.35]) {
+        const leg = new THREE.Mesh(legGeo, legMat); leg.position.set(lx, 0.18, lz); g.add(leg);
+      }
+      g.add(body, head);
+    } else if (SMALL_QUAD.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.7), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.4;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), new THREE.MeshLambertMaterial({ color: C }));
+      head.position.set(0, 0.62, 0.48);
+      g.add(body, head);
+    } else if (BIRD.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.5), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.45;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), new THREE.MeshLambertMaterial({ color: C }));
+      head.position.set(0, 0.78, 0.25);
+      const beak = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.16), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+      beak.position.set(0, 0.74, 0.46);
+      g.add(body, head, beak);
+    } else if (FLYER.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 0.4), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 1.0;
+      const wingMat = new THREE.MeshLambertMaterial({ color: S, transparent: true, opacity: 0.8 });
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.3), wingMat);
+      wingL.position.set(-0.42, 1.08, 0);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.3), wingMat);
+      wingR.position.set(0.42, 1.08, 0);
+      g.add(body, wingL, wingR);
+    } else if (SPHERE.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.38;
+      g.add(body);
+    } else if (AQUATIC.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.82), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.55;
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.32), new THREE.MeshLambertMaterial({ color: S }));
+      tail.position.set(0, 0.55, -0.52);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.25), new THREE.MeshLambertMaterial({ color: S }));
+      fin.position.y = 0.68;
+      g.add(body, tail, fin);
+    } else if (INSECT.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.5), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.42;
+      g.add(body);
+      for (const side of [-1, 1]) for (const z of [-0.28, 0, 0.28]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.09), new THREE.MeshLambertMaterial({ color: S }));
+        leg.position.set(side * 0.38, 0.32, z);
+        leg.rotation.z = side * 0.28;
+        g.add(leg);
+      }
+    } else if (HUMANISH.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.32), new THREE.MeshLambertMaterial({ color: S }));
+      body.position.y = 0.86;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshLambertMaterial({ color: C }));
+      head.position.y = 1.48;
+      const armGeo = new THREE.BoxGeometry(0.16, 0.62, 0.18);
+      const legGeo = new THREE.BoxGeometry(0.2, 0.48, 0.22);
+      const detailMat = new THREE.MeshLambertMaterial({ color: C });
+      const leftArm = new THREE.Mesh(armGeo, detailMat); leftArm.position.set(-0.38, 0.88, 0);
+      const rightArm = new THREE.Mesh(armGeo, detailMat); rightArm.position.set(0.38, 0.88, 0);
+      const leftLeg = new THREE.Mesh(legGeo, detailMat); leftLeg.position.set(-0.15, 0.24, 0);
+      const rightLeg = new THREE.Mesh(legGeo, detailMat); rightLeg.position.set(0.15, 0.24, 0);
+      g.add(body, head, leftArm, rightArm, leftLeg, rightLeg);
+    } else if (DORMANT.includes(mobKind)) {
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), new THREE.MeshLambertMaterial({ color: C }));
+      shell.position.y = 0.42;
+      const face = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.08), new THREE.MeshLambertMaterial({ color: S }));
+      face.position.set(0, 0.48, 0.4);
+      g.add(shell, face);
+    } else if (LARGE.includes(mobKind)) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.15, 1.25), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.9;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.68, 0.68), new THREE.MeshLambertMaterial({ color: C }));
+      head.position.set(0, 1.55, 0.72);
+      g.add(body, head);
+      for (const lx of [-0.34, 0.34]) for (const lz of [-0.38, 0.38]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.28), new THREE.MeshLambertMaterial({ color: S }));
+        leg.position.set(lx, 0.28, lz);
+        g.add(leg);
+      }
+    } else {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.45), new THREE.MeshLambertMaterial({ color: C }));
+      body.position.y = 0.55;
+      g.add(body);
+    }
+
+    return g;
+  }
+
+  function launchGame(user) {
+    if (!window.THREE) {
+      toast('The 3D game engine did not load. Check your internet connection and reload the page.', 'bad');
+      return;
+    }
+
+    try {
+      currentUser = user;
+      loadProfileLook(user);
+      if (!renderer) initializeGame();
+      else applyLookToRig();
+      $('#auth').hidden = true;
+      $('.topbar').hidden = true;
+      document.querySelector('footer.legal').hidden = true;
+      gameSection.hidden = false;
+      $('#hud-nickname').textContent = user.nickname;
+      paintRoomUI();
+      canvas.focus();
+      announcePlayer(true);
+      Audio.startMusic();
+      if (!autoSaveTimer) autoSaveTimer = setInterval(() => saveWorld(false), 20000);
+      if (animId === null) {
+        previousFrame = performance.now();
+        animId = requestAnimationFrame(animateGame);
+      }
+      sfx('welcome');
+    } catch (error) {
+      console.error('Unable to start SakuraCraft:', error);
+      toast('The game could not start. Please reload the page and try again.', 'bad');
+    }
+  }
+
+  let previousFrame = 0;
+  let gameInputReady = false;
+  let autoSaveTimer = null;
+
+  function initializeGame() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9bc7e8);
+    scene.fog = new THREE.Fog(0x9bc7e8, 30, 75);
+    camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = false;
+    raycaster = new THREE.Raycaster();
+    raycaster.far = 7;
+
+    scene.add(new THREE.HemisphereLight(0xffe6f0, 0x53624d, 1.8));
+    const sunlight = new THREE.DirectionalLight(0xfff1cc, 2);
+    sunlight.position.set(-12, 22, 10);
+    sunlight.castShadow = false;
+    scene.add(sunlight);
+
+    heartsGroup = new THREE.Group();
+    mobsGroup = new THREE.Group();
+    peersGroup = new THREE.Group();
+    scene.add(heartsGroup, mobsGroup, peersGroup);
+
+    loadRoomWorld();
+    playerRig = buildBlockyAvatar({ nickname: currentUser?.nickname });
+    playerRig.position.copy(playerPos);
+    scene.add(playerRig);
+    renderHotbar();
+    updateCamera();
+
+    if (!gameInputReady) {
+      gameInputReady = true;
+      window.addEventListener('resize', resizeGame);
+      window.addEventListener('keydown', onGameKeyDown);
+      window.addEventListener('keyup', onGameKeyUp);
+      document.addEventListener('mousemove', onGameMouseMove);
+      canvas.addEventListener('pointerdown', onWorldPointerDown);
+      canvas.addEventListener('contextmenu', event => event.preventDefault());
+      canvas.addEventListener('click', () => {
+        if (gameSection.hidden) return;
+        if (document.pointerLockElement !== canvas) {
+          const request = canvas.requestPointerLock?.();
+          request?.catch?.(() => toast('Hindi ma-lock ang mouse. I-click ulit ang mundo o gamitin ang arrow keys.', 'bad'));
+        }
+      });
+      document.addEventListener('pointerlockchange', () => {
+        $('#hint').textContent = document.pointerLockElement === canvas
+          ? 'WASD move · Space jump · F5 view · Left-click mine · Right-click place/spawn · Esc release mouse'
+          : 'Click world to lock mouse · WASD move · Space jump · F5 view · 1–9 select blocks';
+      });
+    }
+  }
+
+  function resizeGame() {
+    if (!renderer || !camera) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  function onGameKeyDown(event) {
+    if (gameSection.hidden) return;
+    if (event.target instanceof HTMLElement &&
+        (event.target.matches('input, textarea, select') || event.target.closest('button, a'))) return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'F5'].includes(event.code)) event.preventDefault();
+    keys[event.code] = true;
+    if (event.code === 'KeyH' && !event.repeat) sendHeart();
+    if (event.code === 'F5' && !event.repeat) {
+      thirdPerson = !thirdPerson;
+      if (playerRig) playerRig.visible = thirdPerson;
+      updateCamera();
+      toast(thirdPerson ? 'Third-person view' : 'First-person view', 'ok', 1400);
+    }
+    if (/^Digit[1-9]$/.test(event.code)) {
+      activeSlot = Number(event.code.slice(-1)) - 1;
+      renderHotbar();
+    }
+  }
+
+  function onGameKeyUp(event) {
+    keys[event.code] = false;
+  }
+
+  function onGameMouseMove(event) {
+    if (document.pointerLockElement !== canvas) return;
+    yaw -= event.movementX * 0.002;
+    pitch = Math.max(-0.45, Math.min(0.55, pitch + event.movementY * 0.002));
+  }
+
+  function updateCamera() {
+    const direction = new THREE.Vector3(
+      Math.sin(yaw) * Math.cos(pitch),
+      -Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch)
+    );
+    if (thirdPerson) {
+      if (playerRig) playerRig.visible = true;
+      camera.position.set(
+        playerPos.x - direction.x * 7,
+        playerPos.y + 3.1 - direction.y * 7,
+        playerPos.z - direction.z * 7
+      );
+    } else {
+      if (playerRig) playerRig.visible = false;
+      camera.position.set(playerPos.x, playerPos.y + PLAYER_EYE, playerPos.z);
+    }
+    camera.lookAt(
+      playerPos.x + direction.x * (thirdPerson ? 3 : 8),
+      playerPos.y + PLAYER_EYE + direction.y * (thirdPerson ? 3 : 8),
+      playerPos.z + direction.z * (thirdPerson ? 3 : 8)
+    );
+  }
+
+  let networkTimer = 0;
+  let walkTime = 0;
+
+  function animateGame(now) {
+    if (gameSection.hidden) {
+      animId = null;
+      return;
+    }
+    animId = requestAnimationFrame(animateGame);
+    const delta = Math.min((now - previousFrame) / 1000, 0.05);
+    previousFrame = now;
+
+    let forward = Number(Boolean(keys.KeyW || keys.ArrowUp)) - Number(Boolean(keys.KeyS || keys.ArrowDown));
+    let sideways = Number(Boolean(keys.KeyD || keys.ArrowRight)) - Number(Boolean(keys.KeyA || keys.ArrowLeft));
+    const length = Math.hypot(forward, sideways);
+    if (length > 0) {
+      forward /= length;
+      sideways /= length;
+      const speed = 5 * delta;
+      const nextX = playerPos.x + (Math.cos(yaw) * sideways + Math.sin(yaw) * forward) * speed;
+      const nextZ = playerPos.z + (-Math.sin(yaw) * sideways - Math.cos(yaw) * forward) * speed;
+      if (!isSolidAt(Math.round(nextX), Math.floor(playerPos.y), Math.round(nextZ))) {
+        playerPos.x = nextX;
+        playerPos.z = nextZ;
+      }
+      playerRig.rotation.y = Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
+      walkTime += delta * 11;
+      const parts = playerRig.userData.avatarParts;
+      parts.legL.rotation.x = Math.sin(walkTime) * 0.5;
+      parts.legR.rotation.x = -Math.sin(walkTime) * 0.5;
+      parts.armL.rotation.x = -Math.sin(walkTime) * 0.35;
+      parts.armR.rotation.x = Math.sin(walkTime) * 0.35;
+    } else if (playerRig?.userData.avatarParts) {
+      const parts = playerRig.userData.avatarParts;
+      parts.legL.rotation.x = parts.legR.rotation.x = 0;
+      parts.armL.rotation.x = parts.armR.rotation.x = 0;
+    }
+    if (keys.Space && onGround) {
+      velY = 7;
+      onGround = false;
+      sfx('jump');
+    }
+    velY -= 18 * delta;
+    playerPos.y += velY * delta;
+    const floorY = groundLevelAt(playerPos.x, playerPos.z);
+    if (floorY !== null && playerPos.y <= floorY) {
+      playerPos.y = floorY;
+      velY = 0;
+      onGround = true;
+    }
+    if (playerPos.y < -12) {
+      playerPos.set(0, groundLevelAt(0, 8) || 2, 8);
+      velY = 0;
+      toast('You fell out of the world. Back to spawn!', 'bad', 2200);
+    }
+    playerRig.position.copy(playerPos);
+    peers.forEach(peer => {
+      peer.group.position.lerp(peer.target, Math.min(1, delta * 8));
+      if (Date.now() - peer.lastSeen > 12000) {
+        disposeObject(peer.group);
+        peersGroup.remove(peer.group);
+        peers.delete(peer.id);
+        updateHudStats();
+      }
+    });
+    updateMobs(delta);
+    updateFloatingHearts(delta);
+    updateCamera();
+    renderer.render(scene, camera);
+    networkTimer += delta;
+    if (networkTimer >= 0.2) {
+      networkTimer = 0;
+      announcePlayer();
+      updateHudStats();
+    }
+  }
+
+  function selectSlot(index) {
+    if (index < 0 || index >= hotbarIds.length) return;
+    activeSlot = index;
+    renderHotbar();
+  }
+
+  function updateHudStats() {
+    $('#hud-players').textContent = String(peers.size + 1);
+    $('#hud-hearts').textContent = String(heartsSent);
+    $('#hud-treasures').textContent = String(treasuresFound);
+    const nearestIsland = ARCHIPELAGO.reduce((nearest, island) =>
+      islandDistance(island, playerPos.x, playerPos.z) < islandDistance(nearest, playerPos.x, playerPos.z) ? island : nearest,
+    ARCHIPELAGO[0]);
+    $('#hud-location').textContent = islandDistance(nearestIsland, playerPos.x, playerPos.z) <= 1.2 ? nearestIsland.name : 'Open Sea';
+  }
+
+  function showTreasureClue() {
+    const chest = [...worldMap.values()]
+      .filter(entry => entry.type === 'treasure_chest')
+      .reduce((nearest, entry) => {
+        const distance = Math.hypot(entry.x - playerPos.x, entry.z - playerPos.z);
+        return !nearest || distance < nearest.distance ? { entry, distance } : nearest;
+      }, null);
+    if (!chest) {
+      toast('Nahanap mo na ang lahat ng treasure sa room na ito!', 'ok', 2600);
+      return;
+    }
+    const dx = chest.entry.x - playerPos.x;
+    const dz = chest.entry.z - playerPos.z;
+    const direction = Math.abs(dx) > Math.abs(dz)
+      ? (dx > 0 ? 'silangan' : 'kanluran')
+      : (dz > 0 ? 'timog' : 'hilaga');
+    const island = ARCHIPELAGO.reduce((nearest, item) =>
+      islandDistance(item, chest.entry.x, chest.entry.z) < islandDistance(nearest, chest.entry.x, chest.entry.z) ? item : nearest,
+    ARCHIPELAGO[0]);
+    toast(`🧭 Treasure clue: pumunta sa ${direction}, mga ${Math.max(1, Math.round(chest.distance))} blocks. Hanapin sa ${island.name}!`, 'ok', 3600);
+    sfx('ui');
+  }
+
+  function worldStorageKey(code = roomCode) {
+    return `sc_world_${code}`;
+  }
+
+  function profileLookKey(user = currentUser) {
+    return `sc_look_${encodeURIComponent((user?.nickname || 'player').toLowerCase())}`;
+  }
+
+  function loadProfileLook(user) {
+    Object.assign(look, DEFAULT_LOOK);
+    const saved = store.get(profileLookKey(user), null);
+    if (!saved) return;
+    if (FACES.some(item => item.id === saved.face)) look.face = saved.face;
+    if (BODIES.some(item => item.id === saved.body)) look.body = saved.body;
+    if (HAIRS.includes(saved.hair)) look.hair = saved.hair;
+    if (ATTIRE.some(item => item.id === saved.attire)) look.attire = saved.attire;
+    ['skin', 'hairColor', 'top', 'bot'].forEach(key => {
+      if (Number.isInteger(saved[key]) && saved[key] >= 0 && saved[key] <= 0xffffff) look[key] = saved[key];
+    });
+  }
+
+  function saveProfileLook() {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(profileLookKey(), JSON.stringify(look));
+    } catch (error) {
+      console.error('Unable to save character appearance:', error);
+      toast('Hindi na-save ang character mo. Baka puno na ang browser storage.', 'bad');
+    }
+  }
+
+  function groundLevelAt(x, z) {
+    const gx = Math.round(x);
+    const gz = Math.round(z);
+    for (let y = 16; y >= -3; y--) {
+      if (isSolidAt(gx, y, gz)) return y + 1;
+    }
+    return Math.abs(gx) <= WORLD_EDGE_X && Math.abs(gz) <= WORLD_EDGE_Z ? 1 : null;
+  }
+
+  function clearWorldBlocks() {
+    worldMap.forEach(entry => {
+      scene.remove(entry.mesh);
+      if (entry.type === 'treasure_chest') entry.mesh.traverse(child => { if (child.isMesh) child.geometry.dispose(); });
+      if (entry.labelSprite) scene.remove(entry.labelSprite);
+    });
+    worldMap.clear();
+    mobs.forEach(mob => mobsGroup.remove(mob.group));
+    mobs.length = 0;
+    floatingHearts.forEach(item => {
+      heartsGroup.remove(item.mesh);
+      item.mesh.geometry.dispose();
+      item.mesh.material.dispose();
+    });
+    floatingHearts.length = 0;
+  }
+
+  function islandDistance(island, x, z) {
+    const dx = (x - island.cx) / island.rx;
+    const dz = (z - island.cz) / island.rz;
+    return dx * dx + dz * dz;
+  }
+
+  function addPhilippineArchipelago(preserveStarterArea = false) {
+    if (!waterPlane) {
+      waterPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry((WORLD_EDGE_X + 5) * 2, (WORLD_EDGE_Z + 5) * 2),
+        new THREE.MeshLambertMaterial({ color: 0x2995b8, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
+      );
+      waterPlane.rotation.x = -Math.PI / 2;
+      waterPlane.position.y = 0.4;
+      waterPlane.renderOrder = 1;
+      scene.add(waterPlane);
+    }
+
+    for (const island of ARCHIPELAGO) {
+      const minX = Math.floor(island.cx - island.rx);
+      const maxX = Math.ceil(island.cx + island.rx);
+      const minZ = Math.floor(island.cz - island.rz);
+      const maxZ = Math.ceil(island.cz + island.rz);
+      for (let x = minX; x <= maxX; x++) for (let z = minZ; z <= maxZ; z++) {
+        const distance = islandDistance(island, x, z);
+        if (distance > 1) continue;
+        if (preserveStarterArea && Math.abs(x) <= 10 && Math.abs(z) <= 10) continue;
+        const coast = distance > 0.78;
+        const variation = Math.sin(x * 0.37) * 0.35 + Math.cos(z * 0.29) * 0.3 + Math.sin((x + z) * 0.18) * 0.25;
+        let height = 1 + Math.floor((1 - distance) * 4 + variation);
+        if (island.name === 'Luzon' && x >= -5 && x <= 5 && z >= 4 && z <= 12) height = 2;
+        height = Math.max(1, Math.min(5, height));
+        for (let y = 0; y <= height; y++) {
+          if (hasBlock(x, y, z)) continue;
+          const type = y === height ? (coast ? 'sand' : 'grass') : (coast ? 'sand' : 'dirt');
+          setBlock(x, y, z, type);
+        }
+      }
+    }
+  }
+
+  function placePalmTree(x, z) {
+    const ground = groundLevelAt(x, z);
+    if (ground === null || hasBlock(x, ground, z)) return;
+    for (let y = ground; y < ground + 5; y++) setBlock(x, y, z, 'planks');
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+      if (Math.abs(dx) + Math.abs(dz) > 3 || (!dx && !dz)) continue;
+      setBlock(x + dx, ground + 4, z + dz, 'palm');
+    }
+    setBlock(x, ground + 5, z, 'palm');
+  }
+
+  function placeVolcano(x, z) {
+    const ground = groundLevelAt(x, z);
+    if (ground === null) return;
+    for (let layer = 0; layer < 4; layer++) {
+      const radius = 4 - layer;
+      for (let dx = -radius; dx <= radius; dx++) for (let dz = -radius; dz <= radius; dz++) {
+        if (Math.abs(dx) + Math.abs(dz) > radius + 1) continue;
+        const px = x + dx, pz = z + dz, py = ground + layer;
+        if (!hasBlock(px, py, pz)) setBlock(px, py, pz, layer === 3 && Math.abs(dx) + Math.abs(dz) <= 1 ? 'red_nether' : 'stone');
+      }
+    }
+  }
+
+  function addArchipelagoWildlifeAndTreasures() {
+    [[-26, -5], [-26, 8], [22, -5], [5, 28], [30, -19], [-6, -30]].forEach(([x, z]) => placePalmTree(x, z));
+    placeVolcano(-10, -1);
+    [[-8, -7], [8, -9], [-9, 7], [9, 6]].forEach(([x, z]) => placeStarterTree(x, z));
+
+    const treasures = [[3, -9], [-25, 1], [22, 3], [8, 28], [-5, -29], [31, -22]];
+    treasures.forEach(([x, z]) => {
+      const y = groundLevelAt(x, z);
+      if (y !== null && !hasBlock(x, y, z)) setBlock(x, y, z, 'treasure_chest');
+    });
+
+    [
+      ['carabao', 3, 10],
+      ['philippineeagle', -2, -4],
+      ['tarsier', 22, 8],
+      ['butanding', 27, 1],
+      ['turtle', -24, 10],
+      ['parrot', 7, -7],
+      ['chicken', 1, 12],
+      ['pig', 4, 6],
+      ['philippineeagle', 4, 29]
+    ].forEach(([kind, x, z]) => spawnMob(kind, x, z, false));
+  }
+
+  function generateStarterWorld() {
+    addPhilippineArchipelago();
+    addArchipelagoWildlifeAndTreasures();
+    for (let z = 7; z >= -3; z--) {
+      const y = groundLevelAt(0, z);
+      if (y !== null) setBlock(0, y - 1, z, 'planks');
+    }
+
+    const hx = 5, hz = 2;
+    const base = groundLevelAt(hx, hz);
+    if (base !== null) {
+      for (let x = hx; x < hx + 4; x++) for (let z = hz; z < hz + 4; z++) {
+        setBlock(x, base, z, 'planks');
+        for (let y = base + 1; y <= base + 3; y++) {
+          const edge = x === hx || x === hx + 3 || z === hz || z === hz + 3;
+          if (edge && !(x === hx + 1 && z === hz && y < base + 3)) {
+            setBlock(x, y, z, y === base + 3 ? 'glass' : 'planks');
+          }
+        }
+        setBlock(x, base + 4, z, 'sakura');
+      }
+      setBlock(hx + 1, base + 1, hz, null);
+      setBlock(hx + 2, base + 1, hz, null);
+    }
+  }
+
+  function placeStarterTree(x, z) {
+    const ground = groundLevelAt(x, z);
+    if (ground === null || hasBlock(x, ground, z)) return;
+    for (let y = ground; y < ground + 4; y++) setBlock(x, y, z, 'planks');
+    for (let layer = 0; layer < 3; layer++) {
+      const radius = layer === 1 ? 2 : 1;
+      for (let dx = -radius; dx <= radius; dx++) for (let dz = -radius; dz <= radius; dz++) {
+        if (Math.abs(dx) + Math.abs(dz) > radius + 1 || (dx === 0 && dz === 0)) continue;
+        const leafY = ground + 2 + layer;
+        if (!hasBlock(x + dx, leafY, z + dz)) setBlock(x + dx, leafY, z + dz, 'sakura');
+      }
+    }
+    setBlock(x, ground + 4, z, 'sakura');
+  }
+
+  function loadRoomWorld() {
+    clearWorldBlocks();
+    const saved = store.get(worldStorageKey(), null);
+    if (saved && Array.isArray(saved.blocks) && saved.blocks.length <= 12000) {
+      saved.blocks.forEach(block => {
+        if (!block || !ITEMS[block.type] || ![block.x, block.y, block.z].every(Number.isFinite)) return;
+        setBlock(block.x, block.y, block.z, block.type, block.text || '');
+      });
+      if (Array.isArray(saved.hotbarIds) && saved.hotbarIds.length === 9 &&
+          saved.hotbarIds.every(id => ITEMS[id])) hotbarIds = saved.hotbarIds.slice();
+      heartsSent = Number.isFinite(saved.heartsSent) ? saved.heartsSent : 0;
+      if (Array.isArray(saved.mobs)) saved.mobs.slice(0, 60).forEach(mob => {
+        if (mob && ITEMS[`egg_${mob.kind}`] && Number.isFinite(mob.x) && Number.isFinite(mob.z)) {
+          spawnMob(mob.kind, mob.x, mob.z, false);
+        }
+      });
+      treasuresFound = Number.isInteger(saved.treasuresFound) ? saved.treasuresFound : 0;
+      if (saved.worldTheme !== 'philippines-v1') {
+        addPhilippineArchipelago(true);
+        addArchipelagoWildlifeAndTreasures();
+      } else {
+        addPhilippineArchipelago(true);
+      }
+    } else {
+      generateStarterWorld();
+      heartsSent = 0;
+      treasuresFound = 0;
+    }
+    const spawnY = groundLevelAt(0, 8);
+    playerPos.set(0, spawnY === null ? 3 : spawnY, 8);
+    if (playerRig) {
+      playerRig.position.copy(playerPos);
+      updateCamera();
+    }
+    updateHudStats();
+  }
+
+  function saveWorld(showToast = true) {
+    if (!scene) return false;
+    const snapshot = {
+      version: 2,
+      worldTheme: 'philippines-v1',
+      blocks: [...worldMap.values()].map(({ x, y, z, type, text }) => ({ x, y, z, type, text })),
+      mobs: mobs.map(({ kind, group }) => ({ kind, x: group.position.x, z: group.position.z })),
+      hotbarIds: hotbarIds.slice(),
+      heartsSent,
+      treasuresFound
+    };
+    try {
+      localStorage.setItem(worldStorageKey(), JSON.stringify(snapshot));
+      saveProfileLook();
+      if (showToast) toast(`Na-save ang world ng room <b>${esc(roomCode)}</b>.`, 'ok', 2200);
+      return true;
+    } catch (error) {
+      console.error('Unable to save SakuraCraft world:', error);
+      if (showToast) toast('Hindi na-save ang world. Baka puno na ang browser storage.', 'bad');
+      return false;
+    }
+  }
+
+  function sendRoomMsg(payload) {
+    if (!channel) return;
+    try {
+      channel.postMessage({ ...payload, room: payload.room || roomCode, from: clientId });
+    } catch (error) {
+      console.error('Unable to sync room update:', error);
+    }
+  }
+
+  function announcePlayer(joining = false) {
+    if (!currentUser || gameSection.hidden) return;
+    sendRoomMsg({
+      kind: joining ? 'join' : 'player_state',
+      nickname: currentUser.nickname,
+      look: { ...look },
+      x: playerPos.x,
+      y: playerPos.y,
+      z: playerPos.z,
+      rotation: playerRig?.rotation.y || 0
+    });
+  }
+
+  function ensurePeer(message) {
+    let peer = peers.get(message.from);
+    if (!peer) {
+      const peerLook = message.look && typeof message.look === 'object' ? message.look : {};
+      const group = buildBlockyAvatar({ ...peerLook, remote: true, nickname: message.nickname });
+      group.position.set(Number(message.x) || 0, Number(message.y) || 1, Number(message.z) || 0);
+      peersGroup.add(group);
+      peer = { id: message.from, group, target: new THREE.Vector3(group.position.x, group.position.y, group.position.z), lookKey: JSON.stringify(peerLook), lastSeen: Date.now() };
+      peers.set(message.from, peer);
+    }
+    return peer;
+  }
+
+  function onRoomMessage(event) {
+    const message = event.data;
+    if (!message || message.from === clientId || message.room !== roomCode || !renderer) return;
+    if (message.kind === 'leave') {
+      const peer = peers.get(message.from);
+      if (peer) { disposeObject(peer.group); peersGroup.remove(peer.group); peers.delete(message.from); updateHudStats(); }
+      return;
+    }
+    if (message.kind === 'join' || message.kind === 'player_state') {
+      const peer = ensurePeer(message);
+      peer.target.set(message.x || 0, message.y || 1, message.z || 0);
+      peer.group.rotation.y = Number(message.rotation) || 0;
+      peer.lastSeen = Date.now();
+      const nextLookKey = JSON.stringify(message.look || {});
+      if (peer.lookKey !== nextLookKey) {
+        disposeObject(peer.group);
+        peersGroup.remove(peer.group);
+        const group = buildBlockyAvatar({ ...(message.look || {}), remote: true, nickname: message.nickname });
+        group.position.copy(peer.target);
+        group.rotation.y = peer.group.rotation.y;
+        peersGroup.add(group);
+        peer.group = group;
+        peer.lookKey = nextLookKey;
+      }
+      if (message.kind === 'join') {
+        sendRoomMsg({
+          kind: 'world_snapshot',
+          blocks: [...worldMap.values()].map(({ x, y, z, type, text }) => ({ x, y, z, type, text })),
+          mobs: mobs.map(({ kind, group }) => ({ kind, x: group.position.x, z: group.position.z })),
+          treasuresFound
+        });
+      }
+      updateHudStats();
+      return;
+    }
+    if (message.kind === 'world_snapshot' && Array.isArray(message.blocks) && message.blocks.length <= 12000) {
+      clearWorldBlocks();
+      message.blocks.forEach(block => {
+        if (block && ITEMS[block.type] && [block.x, block.y, block.z].every(Number.isFinite)) {
+          setBlock(block.x, block.y, block.z, block.type, block.text || '');
+        }
+      });
+      if (Array.isArray(message.mobs)) message.mobs.slice(0, 60).forEach(mob => {
+        if (mob && ITEMS[`egg_${mob.kind}`] && Number.isFinite(mob.x) && Number.isFinite(mob.z)) {
+          spawnMob(mob.kind, mob.x, mob.z, false);
+        }
+      });
+      if (Number.isInteger(message.treasuresFound) && message.treasuresFound >= 0) {
+        treasuresFound = message.treasuresFound;
+        updateHudStats();
+      }
+      return;
+    }
+    if (message.kind === 'block_set' && ITEMS[message.type] && [message.x, message.y, message.z].every(Number.isFinite)) {
+      setBlock(message.x, message.y, message.z, message.type, message.text || '');
+    }
+    if (message.kind === 'block_remove' && [message.x, message.y, message.z].every(Number.isFinite)) {
+      removeBlock(message.x, message.y, message.z, false);
+    }
+    if (message.kind === 'mob_spawn' && ITEMS[`egg_${message.mob}`] && Number.isFinite(message.x) && Number.isFinite(message.z)) {
+      spawnMob(message.mob, message.x, message.z, false);
+    }
+    if (message.kind === 'heart') {
+      spawnHeartBurst(new THREE.Vector3(message.x, message.y, message.z), 8);
+    }
+    if (message.kind === 'treasure_found' && Number.isInteger(message.count) && message.count >= 0) {
+      treasuresFound = Math.max(treasuresFound, message.count);
+      updateHudStats();
+    }
+  }
+
+  function spawnMob(kind, x, z, broadcast = true) {
+    if (!ITEMS[`egg_${kind}`]) return;
+    const mob = buildMobMesh(kind);
+    const ground = groundLevelAt(x, z);
+    mob.position.set(x, ground === null ? 1 : ground, z);
+    mob.rotation.y = Math.random() * Math.PI * 2;
+    mobsGroup.add(mob);
+    mobs.push({
+      group: mob,
+      kind,
+      phase: Math.random() * Math.PI * 2,
+      baseY: mob.position.y,
+      targetX: x + (Math.random() - 0.5) * 5,
+      targetZ: z + (Math.random() - 0.5) * 5
+    });
+    if (broadcast) {
+      sendRoomMsg({ kind: 'mob_spawn', mob: kind, x, z });
+      sfx('spawn');
+    }
+    updateHudStats();
+  }
+
+  function updateMobs(delta) {
+    mobs.forEach(mob => {
+      mob.phase += delta * 2;
+      mob.group.position.y = mob.baseY + Math.sin(mob.phase) * 0.06;
+      const dx = mob.targetX - mob.group.position.x;
+      const dz = mob.targetZ - mob.group.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.25 || Math.abs(mob.targetX) > WORLD_EDGE_X || Math.abs(mob.targetZ) > WORLD_EDGE_Z) {
+        mob.targetX = mob.group.position.x + (Math.random() - 0.5) * 5;
+        mob.targetZ = mob.group.position.z + (Math.random() - 0.5) * 5;
+        return;
+      }
+      const speed = Math.min(delta * 0.7, distance);
+      mob.group.position.x += dx / distance * speed;
+      mob.group.position.z += dz / distance * speed;
+      mob.group.rotation.y = Math.atan2(dx, dz);
+      const ground = groundLevelAt(mob.group.position.x, mob.group.position.z);
+      if (ground !== null) {
+        mob.baseY = ground;
+        mob.group.position.y = ground + Math.sin(mob.phase) * 0.06;
+      }
+    });
+  }
+
+  function updateFloatingHearts(delta) {
+    for (let i = floatingHearts.length - 1; i >= 0; i--) {
+      const heart = floatingHearts[i];
+      heart.life -= delta;
+      heart.mesh.position.y += heart.vy * delta;
+      if (heart.life <= 0) {
+        heartsGroup.remove(heart.mesh);
+        heart.mesh.geometry.dispose();
+        heart.mesh.material.dispose();
+        floatingHearts.splice(i, 1);
+      }
+    }
+  }
+
+  function sendHeart() {
+    if (gameSection.hidden) return;
+    heartsSent++;
+    const origin = playerPos.clone().add(new THREE.Vector3(0, 2.2, 0));
+    spawnHeartBurst(origin, 12);
+    sendRoomMsg({ kind: 'heart', x: origin.x, y: origin.y, z: origin.z });
+    updateHudStats();
+    sfx('heart');
+  }
+
+  let pendingSignPlacement = null;
+
+  function onWorldPointerDown(event) {
+    if (gameSection.hidden || document.pointerLockElement !== canvas || !raycaster) return;
+    if (event.button !== 0 && event.button !== 2) return;
+    event.preventDefault();
+    raycaster.set(
+      new THREE.Vector3(playerPos.x, playerPos.y + PLAYER_EYE, playerPos.z),
+      new THREE.Vector3(
+        Math.sin(yaw) * Math.cos(pitch),
+        -Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+      )
+    );
+    const blocks = [...worldMap.values()].map(entry => entry.mesh);
+    const hit = raycaster.intersectObjects(blocks, true)[0];
+    if (!hit) return;
+    const { gx, gy, gz } = hit.object.userData;
+    if (event.button === 0) {
+      const target = worldMap.get(keyOf(gx, gy, gz));
+      if (target?.type === 'treasure_chest') {
+        removeBlock(gx, gy, gz, false, true);
+        treasuresFound++;
+        sendRoomMsg({ kind: 'treasure_found', count: treasuresFound });
+        updateHudStats();
+        saveWorld(false);
+        toast(`Nakuha mo ang treasure! 🏆 ${treasuresFound} found`, 'ok', 2600);
+        sfx('spawn');
+        return;
+      }
+      removeBlock(gx, gy, gz, true, true);
+      sfx('break');
+      return;
+    }
+
+    const itemId = hotbarIds[activeSlot];
+    const item = ITEMS[itemId];
+    if (!item) return;
+    const normal = hit.face.normal;
+    const x = gx + Math.round(normal.x);
+    const y = gy + Math.round(normal.y);
+    const z = gz + Math.round(normal.z);
+    if (item.kind === 'egg') {
+      spawnMob(item.mob, x, z);
+      return;
+    }
+    if (!item.solid && item.kind !== 'block') return;
+    if (Math.abs(x - playerPos.x) < 0.7 && Math.abs(z - playerPos.z) < 0.7 &&
+        y >= playerPos.y - 0.2 && y <= playerPos.y + 2.2) return;
+    if (itemId === 'sign') {
+      pendingSignPlacement = { x, y, z };
+      $('#sign-text').value = '';
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      $('#sign-modal').showModal();
+      $('#sign-text').focus();
+      return;
+    }
+    setBlock(x, y, z, itemId, '', true);
+    sfx('place');
+  }
+
+  function colorString(value) {
+    return `#${value.toString(16).padStart(6, '0')}`;
+  }
+
+  function drawDressPreview() {
+    const preview = $('#av-preview');
+    const context = preview.getContext('2d');
+    context.clearRect(0, 0, preview.width, preview.height);
+    context.fillStyle = '#51305f';
+    context.fillRect(0, 0, preview.width, preview.height);
+    context.fillStyle = '#f9a8d4';
+    context.fillRect(18, 18, 12, 12);
+    context.fillRect(102, 32, 8, 8);
+    context.fillStyle = '#f1c27d';
+    context.fillRect(20, 148, 92, 8);
+    context.fillStyle = colorString(look.bot);
+    context.fillRect(43, 107, 18, 42);
+    context.fillRect(71, 107, 18, 42);
+    context.fillStyle = colorString(look.top);
+    context.fillRect(37, 63, 58, 48);
+    context.fillRect(26, 68, 13, 38);
+    context.fillRect(93, 68, 13, 38);
+    context.fillStyle = colorString(look.skin);
+    context.fillRect(48, 28, 36, 36);
+    context.fillStyle = colorString(look.hairColor);
+    const hairHeights = { Buzz: 7, Short: 12, Fluffy: 18, Undercut: 14, Long: 18, Messy: 15 };
+    context.fillRect(46, 24, 40, hairHeights[look.hair] || 14);
+    if (look.hair === 'Long') context.fillRect(78, 35, 10, 25);
+    if (look.hair === 'Fluffy' || look.hair === 'Messy') {
+      context.fillRect(39, 31, 12, 10);
+      context.fillRect(81, 30, 12, 10);
+    }
+    context.fillStyle = '#241a24';
+    context.fillRect(56, 44, 4, 4);
+    context.fillRect(72, 44, 4, 4);
+    context.fillRect(62, 54, look.face === 'pout' ? 8 : 12, 3);
+    if (look.face === 'blush' || look.face === 'happy') {
+      context.fillStyle = '#fb7185';
+      context.fillRect(50, 51, 7, 3);
+      context.fillRect(77, 51, 7, 3);
+    }
+  }
+
+  function updateDressSelection() {
+    const groups = [
+      ['#face-grid', FACES, 'face'],
+      ['#body-grid', BODIES, 'body'],
+      ['#hair-grid', HAIRS.map(name => ({ id: name, name })), 'hair'],
+      ['#attire-grid', ATTIRE, 'attire']
+    ];
+    groups.forEach(([selector, options, key]) => {
+      const container = $(selector);
+      container.replaceChildren();
+      options.forEach(option => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'swatch-btn' + (look[key] === option.id ? ' on' : '');
+        button.textContent = option.name;
+        button.addEventListener('click', () => {
+          look[key] = option.id;
+          if (key === 'attire') {
+            look.top = option.top;
+            look.bot = option.bot;
+            $('#av-top').value = colorString(look.top);
+            $('#av-bot').value = colorString(look.bot);
+          }
+          updateDressSelection();
+          drawDressPreview();
+        });
+        container.appendChild(button);
+      });
+    });
+  }
+
+  function syncDressForm() {
+    $('#av-skin').value = colorString(look.skin);
+    $('#av-hair-c').value = colorString(look.hairColor);
+    $('#av-top').value = colorString(look.top);
+    $('#av-bot').value = colorString(look.bot);
+    updateDressSelection();
+    drawDressPreview();
+  }
+
+  function openDressRoom() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    syncDressForm();
+    $('#dress-modal').showModal();
+  }
+
+  function openRoomDialog() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    $('#game-room-input').value = roomCode;
+    $('#room-modal').showModal();
+  }
+
+  $('#btn-heart').addEventListener('click', sendHeart);
+  $('#btn-clue').addEventListener('click', showTreasureClue);
+  $('#btn-dress').addEventListener('click', openDressRoom);
+  $('#btn-room').addEventListener('click', openRoomDialog);
+  $('#btn-save').addEventListener('click', () => saveWorld(true));
+  $('#btn-music').addEventListener('click', () => {
+    Audio.musicOn = !Audio.musicOn;
+    if (Audio.musicOn) Audio.startMusic();
+    else Audio.stopMusic();
+    $('#btn-music').setAttribute('aria-pressed', String(Audio.musicOn));
+    toast(Audio.musicOn ? 'Music on' : 'Music off', 'ok', 1400);
+  });
+  $('#btn-mute').addEventListener('click', () => {
+    Audio.muted = !Audio.muted;
+    if (!Audio.muted) Audio.resume();
+    $('#btn-mute').setAttribute('aria-pressed', String(Audio.muted));
+    $('#btn-mute').textContent = Audio.muted ? '♪ Unmute' : '♪ Mute';
+    toast(Audio.muted ? 'Sound muted' : 'Sound on', 'ok', 1400);
+  });
+
+  ['skin', 'hairColor', 'top', 'bot'].forEach(key => {
+    const selector = { skin: '#av-skin', hairColor: '#av-hair-c', top: '#av-top', bot: '#av-bot' }[key];
+    $(selector).addEventListener('input', event => {
+      look[key] = Number.parseInt(event.currentTarget.value.slice(1), 16);
+      drawDressPreview();
+    });
+  });
+
+  $('#dress-form').addEventListener('submit', event => {
+    if (event.submitter?.value !== 'ok') return;
+    event.preventDefault();
+    saveProfileLook();
+    applyLookToRig();
+    $('#dress-modal').close();
+    toast('Nasuot na ang bagong character look mo.', 'ok', 2200);
+  });
+
+  $('#room-form').addEventListener('submit', event => {
+    if (event.submitter?.value !== 'ok') return;
+    event.preventDefault();
+    const value = $('#game-room-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!value) {
+      toast('Maglagay ng room code na may A–Z o 0–9.', 'bad');
+      return;
+    }
+    applyRoom(value);
+    $('#room-modal').close();
+  });
+
+  $('#sign-form').addEventListener('submit', event => {
+    if (event.submitter?.value !== 'ok') return;
+    event.preventDefault();
+    const text = $('#sign-text').value.trim();
+    if (!text || !pendingSignPlacement) {
+      toast('Maglagay muna ng mensahe sa sign.', 'bad');
+      return;
+    }
+    setBlock(pendingSignPlacement.x, pendingSignPlacement.y, pendingSignPlacement.z, 'sign', text, true);
+    pendingSignPlacement = null;
+    $('#sign-modal').close();
+    sfx('place');
+  });
+
+  if (channel) channel.addEventListener('message', onRoomMessage);
+  $$('.hud-top, .hotbar-wrap, .drawer, dialog').forEach(element => {
+    element.addEventListener('pointerdown', () => {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    });
+  });
+  window.addEventListener('beforeunload', () => {
+    if (!gameSection.hidden) {
+      saveWorld(false);
+      sendRoomMsg({ kind: 'leave' });
+    }
+  });
+
+  syncDressForm();
+
+  $('#btn-logout').addEventListener('click', () => {
+    saveWorld(false);
+    sendRoomMsg({ kind: 'leave' });
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    gameSection.hidden = true;
+    $('#auth').hidden = false;
+    $('.topbar').hidden = false;
+    document.querySelector('footer.legal').hidden = false;
+    if (animId !== null) cancelAnimationFrame(animId);
+    animId = null;
+    if (autoSaveTimer) clearInterval(autoSaveTimer);
+    autoSaveTimer = null;
+    Audio.stopMusic();
+    peers.forEach(peer => { disposeObject(peer.group); peersGroup.remove(peer.group); });
+    peers.clear();
+    updateHudStats();
+    keys.KeyW = keys.KeyA = keys.KeyS = keys.KeyD = keys.Space = false;
+  });
+
+  renderHotbar();
+})();
+</script>
+</body>
+</html>
